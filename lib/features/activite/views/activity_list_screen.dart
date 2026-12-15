@@ -5,7 +5,6 @@ import '../models/activity.dart';
 import '../models/activity_type.dart';
 import '../viewmodels/activity_viewmodel.dart';
 import 'activity_form_screen.dart';
-import 'exercise_screen.dart';
 
 /// Écran principal de la Gestion 6 : liste des activités.
 class ActivityListScreen extends StatelessWidget {
@@ -39,16 +38,7 @@ class ActivityListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text('Activités (${vm.nombreTotal})'),
-        actions: [
-          IconButton(
-            tooltip: 'Exercice (séance en direct)',
-            icon: const Icon(Icons.timer_outlined),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const ExerciseScreen())),
-          ),
-          _MenuTri(vm: vm),
-        ],
+        actions: [_MenuTri(vm: vm)],
       ),
       body: Column(
         children: [

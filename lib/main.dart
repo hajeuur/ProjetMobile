@@ -3,7 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'features/activite/viewmodels/activity_viewmodel.dart';
-import 'features/activite/views/activity_list_screen.dart';
+import 'features/activite/viewmodels/daily_report_viewmodel.dart';
+import 'features/activite/viewmodels/goal_viewmodel.dart';
+import 'features/activite/views/home_screen.dart';
 
 void main() {
   runApp(const PanierMalinApp());
@@ -14,10 +16,16 @@ class PanierMalinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Le ViewModel est créé une seule fois ici, puis partagé avec tous les
-    // écrans grâce à provider. On lance tout de suite le chargement.
-    return ChangeNotifierProvider(
-      create: (_) => ActivityViewModel()..charger(),
+    // Les ViewModels sont créés une seule fois ici, puis partagés avec tous
+    // les écrans grâce à provider. On lance tout de suite le chargement.
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => ActivityViewModel()..charger()),
+        ChangeNotifierProvider(
+          create: (_) => DailyReportViewModel()..charger(),
+        ),
+        ChangeNotifierProvider(create: (_) => GoalViewModel()..charger()),
+      ],
       child: MaterialApp(
         title: 'PanierMalin',
         debugShowCheckedModeBanner: false,
@@ -38,7 +46,7 @@ class PanierMalinApp extends StatelessWidget {
         locale: const Locale('fr', 'FR'),
         supportedLocales: const [Locale('fr', 'FR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: const ActivityListScreen(),
+        home: const HomeScreen(),
       ),
     );
   }

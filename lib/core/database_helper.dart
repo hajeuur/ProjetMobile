@@ -13,6 +13,9 @@ class DatabaseHelper {
 
   static final DatabaseHelper instance = DatabaseHelper._();
 
+  /// Pour les tests uniquement : utilise une base déjà ouverte (en mémoire).
+  DatabaseHelper.pourTests(Database db) : _database = Future.value(db);
+
   static const String _databaseName = 'panier_malin.db';
 
   /// Version actuelle du schéma. À augmenter à chaque nouvelle migration.
