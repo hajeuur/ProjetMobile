@@ -9,6 +9,8 @@ import 'package:sqflite/sqflite.dart';
 ///   v2 : ajout dans activities de calories_estimees, distance_km,
 ///        intensite et description.
 ///   v3 : ajout dans activities de duree_active (secondes, sans les pauses).
+///   v4 : nouvelle table calories_api_cache (cache de l'API Ninjas,
+///        appartient à la Gestion 6).
 class DatabaseHelper {
   DatabaseHelper._();
 
@@ -20,7 +22,7 @@ class DatabaseHelper {
   static const String _databaseName = 'panier_malin.db';
 
   /// Version actuelle du schéma. À augmenter à chaque nouvelle migration.
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   Future<Database>? _database;
 
@@ -49,13 +51,15 @@ class DatabaseHelper {
           await creerTablesV1(db);
           await migrerVersV2(db);
           await migrerVersV3(db);
+          await migrerVersV4(db);
         },
         // Mise à jour d'une base existante : on applique seulement les
         // migrations manquantes, dans l'ordre.
         onUpgrade: (db, ancienneVersion, nouvelleVersion) async {
           if (ancienneVersion < 2) await migrerVersV2(db);
           if (ancienneVersion < 3) await migrerVersV3(db);
-          // Plus tard : if (ancienneVersion < 4) await migrerVersV4(db);
+          if (ancienneVersion < 4) await migrerVersV4(db);
+          // Plus tard : if (ancienneVersion < 5) await migrerVersV5(db);
         },
       ),
     );
@@ -157,5 +161,26 @@ class DatabaseHelper {
   /// lignes : on utilise alors fin − début.
   static Future<void> migrerVersV3(Database db) async {
     await db.execute('ALTER TABLE activities ADD COLUMN duree_active INTEGER');
+  }
+
+  /// Migration v3 → v4 : cache des réponses de l'API Ninjas Calories Burned.
+  ///
+  /// Le cahier des charges demande de garder les réponses des API « en cache
+  /// dans les tables de la gestion qui les appelle » : cette table appartient
+  /// donc à la Gestion 6. Aucune autre table n'est modifiée.
+  ///
+  /// Une ligne = une activité (terme anglais) pour un poids arrondi au kg.
+  static Future<void> migrerVersV4(Database db) async {
+    await db.execute('''
+      CREATE TABLE calories_api_cache (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        terme TEXT NOT NULL,            -- terme anglais envoyé à l'API
+        poids_kg INTEGER NOT NULL,      -- poids arrondi au kg
+        kcal_par_heure REAL NOT NULL,   -- réponse : calories_per_hour
+        nom_api TEXT,                   -- activité trouvée par l'API
+        date_maj TEXT NOT NULL,         -- date de la réponse (ISO 8601)
+        UNIQUE(terme, poids_kg)
+      )
+    ''');
   }
 }

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../models/activity.dart';
 import '../models/activity_type.dart';
 import '../services/calories_estimator.dart';
+import '../services/calories_service.dart';
 import '../viewmodels/activity_viewmodel.dart';
 
 /// Écran d'ajout manuel (activite == null) ou de modification d'une activité.
@@ -43,6 +44,15 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
   bool _caloriesModifiees = false;
 
   bool _enregistrement = false; // true pendant la sauvegarde
+
+  // ----- Source des calories (cache → API Ninjas → formule MET) -----
+  TauxCalorique? _taux; // kcal/h pour l'activité et le poids actuels
+  String? _cleTaux; // « activité|poids » du taux en cours
+  bool _tauxEnCours = false; // recherche cache/API en cours
+
+  /// En modification, la valeur enregistrée est affichée telle quelle : la
+  /// source n'apparaît qu'après un recalcul.
+  bool _afficherSource = false;
 
   bool get _estModification => widget.activite != null;
 
@@ -121,17 +131,45 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
   // Calories
   // ---------------------------------------------------------------------------
 
-  /// Recalcule les calories, sauf si l'utilisateur les a modifiées.
+  double? get _poids =>
+      context.read<ActivityViewModel>().membre(_memberId)?.poids;
+
+  /// Recalcule les calories, sauf si l'utilisateur les a modifiées
+  /// (une valeur tapée à la main n'est JAMAIS remplacée).
   void _recalculerCalories() {
+    _afficherSource = true;
+    _chercherTaux(); // si l'activité ou le poids a changé
     if (_caloriesModifiees) return;
-    final poids = context.read<ActivityViewModel>().membre(_memberId)?.poids;
-    final calories = CaloriesEstimator.estimer(
-      type: _type,
-      intensite: _intensite,
-      poidsKg: poids,
-      duree: _duree,
-    );
-    _caloriesCtrl.text = '$calories';
+    // En attendant la réponse du cache ou de l'API : formule MET immédiate.
+    final taux = _taux ?? CaloriesService.tauxMet(_type, _poids);
+    _caloriesCtrl.text =
+        '${taux.calories(type: _type, intensite: _intensite, duree: _duree)}';
+  }
+
+  /// Cherche le taux (kcal/h) : cache → API Ninjas → formule MET.
+  /// Ne bloque jamais l'écran : le résultat arrive quand il arrive.
+  Future<void> _chercherTaux() async {
+    final type = _type;
+    final poids = _poids;
+    final cle = '${type.cle}|${poids ?? '-'}';
+    if (cle == _cleTaux) return; // déjà cherché pour cette activité et ce poids
+    _cleTaux = cle;
+    _taux = null;
+    _tauxEnCours = true;
+
+    final taux = await context.read<CaloriesService>().taux(type, poids);
+
+    // L'utilisateur a pu changer d'activité pendant l'attente : on ignore
+    // alors cette réponse devenue inutile.
+    if (!mounted || _cleTaux != cle) return;
+    setState(() {
+      _taux = taux;
+      _tauxEnCours = false;
+      if (!_caloriesModifiees) {
+        _caloriesCtrl.text =
+            '${taux.calories(type: _type, intensite: _intensite, duree: _duree)}';
+      }
+    });
   }
 
   /// Bouton « recalculer » : on revient au calcul automatique.
@@ -520,6 +558,28 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
               onChanged: (_) => setState(() => _caloriesModifiees = true),
             ),
           ),
+          // Source des calories, en petit, sous le champ.
+          if (_afficherSource && !_caloriesModifiees)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: _tauxEnCours
+                  ? const Row(
+                      children: [
+                        SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        SizedBox(width: 8),
+                        Text('Recherche des calories…'),
+                      ],
+                    )
+                  : Text(
+                      (_taux ?? CaloriesService.tauxMet(_type, null))
+                          .texteSource,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+            ),
           if (_caloriesModifiees)
             Row(
               children: [

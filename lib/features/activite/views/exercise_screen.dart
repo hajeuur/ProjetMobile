@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/activity_type.dart';
 import '../models/member.dart';
 import '../viewmodels/activity_viewmodel.dart';
+import 'api_settings_screen.dart';
 import 'exercise_session_screen.dart';
 import 'sensor_diagnostic_screen.dart';
 
@@ -27,6 +28,13 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
       appBar: AppBar(
         title: const Text('Exercice'),
         actions: [
+          IconButton(
+            tooltip: 'Réglages',
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ApiSettingsScreen()),
+            ),
+          ),
           IconButton(
             tooltip: 'Diagnostic des capteurs',
             icon: const Icon(Icons.sensors),
