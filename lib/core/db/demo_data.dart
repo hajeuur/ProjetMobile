@@ -1,4 +1,4 @@
-import 'package:hive/hive.dart';
+import 'package:hive_ce/hive.dart';
 
 import '../../features/products/models/product.dart';
 import '../../features/products/repositories/hive_product_repository.dart';
