@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/product.dart';
 import '../providers/products_provider.dart';
 import '../widgets/product_card.dart';
+import 'ai_recommendations_screen.dart';
 import 'barcode_scan_screen.dart';
 import 'product_form_screen.dart';
 
@@ -38,12 +39,23 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     );
   }
 
+  Future<void> _openAiRecommendations() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AiRecommendationsScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Produits & Stock'),
         actions: [
+          IconButton(
+            tooltip: 'Recommandations IA',
+            icon: const Icon(Icons.auto_awesome),
+            onPressed: _openAiRecommendations,
+          ),
           IconButton(
             tooltip: 'Scanner un code-barres',
             icon: const Icon(Icons.qr_code_scanner),

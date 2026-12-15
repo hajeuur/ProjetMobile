@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/product.dart';
+import '../models/product_recommendation.dart';
 import '../repositories/product_repository.dart';
+import '../services/ai_recommendation_service.dart';
 import '../services/nfc_service.dart';
 import '../services/open_food_facts_service.dart';
 
@@ -11,13 +13,16 @@ class ProductsProvider extends ChangeNotifier {
     ProductRepository? repository,
     OpenFoodFactsService? offService,
     NfcService? nfcService,
+    AiRecommendationService? aiService,
   })  : _repository = repository ?? ProductRepository(),
         _offService = offService ?? OpenFoodFactsService(),
-        _nfcService = nfcService ?? NfcService();
+        _nfcService = nfcService ?? NfcService(),
+        _aiService = aiService ?? AiRecommendationService();
 
   final ProductRepository _repository;
   final OpenFoodFactsService _offService;
   final NfcService _nfcService;
+  final AiRecommendationService _aiService;
 
   List<Product> _products = const [];
   bool _loading = false;
@@ -100,9 +105,45 @@ class ProductsProvider extends ChangeNotifier {
     await load();
   }
 
+  /// Génère des recommandations IA basées sur l'ensemble du stock.
+  Future<AiRecommendationResult> getAiRecommendations({
+    String? userPrompt,
+    String? apiKey,
+  }) async {
+    final allProducts = await _repository.getAll();
+    return _aiService.getRecommendations(
+      products: allProducts,
+      userPrompt: userPrompt,
+      apiKey: apiKey,
+    );
+  }
+
+  /// Applique une recommandation (réapprovisionne un produit existant ou crée un nouveau produit).
+  Future<void> applyRecommendation(ProductRecommendation recommendation) async {
+    final qty = recommendation.suggestedQuantity ?? 1;
+    final existing = recommendation.existingProduct;
+    if (existing != null && existing.id != null) {
+      await adjustQuantity(existing, qty);
+      return;
+    }
+
+    await save(
+      Product(
+        name: recommendation.title,
+        category: recommendation.suggestedCategory,
+        quantity: qty,
+        minStock: 3,
+        unit: recommendation.suggestedUnit,
+        price: recommendation.estimatedPrice ?? 0,
+        description: recommendation.reason,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _offService.dispose();
+    _aiService.dispose();
     super.dispose();
   }
 }

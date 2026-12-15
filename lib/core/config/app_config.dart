@@ -17,4 +17,7 @@ class AppConfig {
   static String apiBaseUrl = defaultTargetPlatform == TargetPlatform.android
       ? 'http://10.0.2.2/produits_stock/api'
       : 'http://127.0.0.1/produits_stock/api';
+
+  /// Clé API Gemini optionnelle passée via `--dart-define=GEMINI_API_KEY=...`.
+  static const String geminiApiKey = String.fromEnvironment('GEMINI_API_KEY');
 }
