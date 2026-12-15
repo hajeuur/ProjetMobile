@@ -76,6 +76,7 @@ class ActivityType {
     required this.categorie,
     required this.met,
     this.champs = _intensite, // par défaut : seulement l'intensité
+    this.termeApi,
   });
 
   /// Valeur enregistrée dans la colonne `type` (sans accent ni espace).
@@ -91,6 +92,12 @@ class ActivityType {
 
   /// Champs à afficher dans le formulaire pour cette activité.
   final List<ChampActivite> champs;
+
+  /// Terme de recherche ANGLAIS envoyé à l'API Ninjas (paramètre
+  /// `activity`). L'API accepte un nom partiel : « skiing » trouve
+  /// « downhill skiing ». null = activité absente de l'API (immobile,
+  /// autre) : on utilise directement la formule MET.
+  final String? termeApi;
 
   bool aLeChamp(ChampActivite champ) => champs.contains(champ);
 
@@ -109,6 +116,7 @@ class ActivityType {
     // ----- Marche et cardio -----
     ActivityType(
       cle: 'marche',
+      termeApi: 'walking',
       libelle: 'Marche',
       icone: Icons.directions_walk,
       categorie: CategorieActivite.cardio,
@@ -117,6 +125,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'course',
+      termeApi: 'running',
       libelle: 'Course',
       icone: Icons.directions_run,
       categorie: CategorieActivite.cardio,
@@ -125,6 +134,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'randonnee',
+      termeApi: 'hiking',
       libelle: 'Randonnée',
       icone: Icons.hiking,
       categorie: CategorieActivite.cardio,
@@ -133,6 +143,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'escaliers',
+      termeApi: 'stair climbing',
       libelle: 'Escaliers',
       icone: Icons.stairs,
       categorie: CategorieActivite.cardio,
@@ -141,6 +152,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'velo',
+      termeApi: 'cycling',
       libelle: 'Vélo',
       icone: Icons.directions_bike,
       categorie: CategorieActivite.cardio,
@@ -149,6 +161,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'velo_appartement',
+      termeApi: 'stationary cycling',
       libelle: 'Vélo d’appartement',
       icone: Icons.pedal_bike,
       categorie: CategorieActivite.cardio,
@@ -156,6 +169,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'elliptique',
+      termeApi: 'elliptical',
       libelle: 'Elliptique',
       icone: Icons.directions_run,
       categorie: CategorieActivite.cardio,
@@ -163,6 +177,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'rameur',
+      termeApi: 'rowing machine',
       libelle: 'Rameur',
       icone: Icons.rowing,
       categorie: CategorieActivite.cardio,
@@ -171,6 +186,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'corde_a_sauter',
+      termeApi: 'jumping rope',
       libelle: 'Corde à sauter',
       icone: Icons.sports,
       categorie: CategorieActivite.cardio,
@@ -178,6 +194,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'hiit',
+      termeApi: 'circuit training',
       libelle: 'HIIT',
       icone: Icons.bolt,
       categorie: CategorieActivite.cardio,
@@ -187,6 +204,7 @@ class ActivityType {
     // ----- Aquatique -----
     ActivityType(
       cle: 'natation',
+      termeApi: 'swimming',
       libelle: 'Natation',
       icone: Icons.pool,
       categorie: CategorieActivite.aquatique,
@@ -195,6 +213,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'aquagym',
+      termeApi: 'water aerobics',
       libelle: 'Aquagym',
       icone: Icons.water,
       categorie: CategorieActivite.aquatique,
@@ -204,6 +223,7 @@ class ActivityType {
     // ----- Sports collectifs -----
     ActivityType(
       cle: 'football',
+      termeApi: 'soccer',
       libelle: 'Football',
       icone: Icons.sports_soccer,
       categorie: CategorieActivite.collectifs,
@@ -211,6 +231,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'basketball',
+      termeApi: 'basketball',
       libelle: 'Basketball',
       icone: Icons.sports_basketball,
       categorie: CategorieActivite.collectifs,
@@ -218,6 +239,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'handball',
+      termeApi: 'handball',
       libelle: 'Handball',
       icone: Icons.sports_handball,
       categorie: CategorieActivite.collectifs,
@@ -225,6 +247,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'volleyball',
+      termeApi: 'volleyball',
       libelle: 'Volleyball',
       icone: Icons.sports_volleyball,
       categorie: CategorieActivite.collectifs,
@@ -232,6 +255,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'rugby',
+      termeApi: 'rugby',
       libelle: 'Rugby',
       icone: Icons.sports_rugby,
       categorie: CategorieActivite.collectifs,
@@ -241,6 +265,7 @@ class ActivityType {
     // ----- Raquette -----
     ActivityType(
       cle: 'tennis',
+      termeApi: 'tennis',
       libelle: 'Tennis',
       icone: Icons.sports_tennis,
       categorie: CategorieActivite.raquette,
@@ -248,6 +273,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'badminton',
+      termeApi: 'badminton',
       libelle: 'Badminton',
       icone: Icons.sports_tennis,
       categorie: CategorieActivite.raquette,
@@ -255,6 +281,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'tennis_de_table',
+      termeApi: 'table tennis',
       libelle: 'Tennis de table',
       icone: Icons.sports_tennis,
       categorie: CategorieActivite.raquette,
@@ -262,6 +289,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'padel',
+      termeApi: 'racquetball',
       libelle: 'Padel',
       icone: Icons.sports_tennis,
       categorie: CategorieActivite.raquette,
@@ -271,6 +299,7 @@ class ActivityType {
     // ----- Combat -----
     ActivityType(
       cle: 'boxe',
+      termeApi: 'boxing',
       libelle: 'Boxe',
       icone: Icons.sports_mma,
       categorie: CategorieActivite.combat,
@@ -278,6 +307,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'arts_martiaux',
+      termeApi: 'martial arts',
       libelle: 'Arts martiaux',
       icone: Icons.sports_martial_arts,
       categorie: CategorieActivite.combat,
@@ -285,6 +315,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'lutte',
+      termeApi: 'wrestling',
       libelle: 'Lutte',
       icone: Icons.sports_kabaddi,
       categorie: CategorieActivite.combat,
@@ -292,6 +323,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'escrime',
+      termeApi: 'fencing',
       libelle: 'Escrime',
       icone: Icons.sports_kabaddi,
       categorie: CategorieActivite.combat,
@@ -301,6 +333,7 @@ class ActivityType {
     // ----- Force et souplesse -----
     ActivityType(
       cle: 'musculation',
+      termeApi: 'weight lifting',
       libelle: 'Musculation',
       icone: Icons.fitness_center,
       categorie: CategorieActivite.force,
@@ -308,6 +341,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'gymnastique',
+      termeApi: 'gymnastics',
       libelle: 'Gymnastique',
       icone: Icons.sports_gymnastics,
       categorie: CategorieActivite.force,
@@ -315,6 +349,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'pilates',
+      termeApi: 'pilates',
       libelle: 'Pilates',
       icone: Icons.self_improvement,
       categorie: CategorieActivite.force,
@@ -322,6 +357,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'yoga',
+      termeApi: 'yoga',
       libelle: 'Yoga',
       icone: Icons.self_improvement,
       categorie: CategorieActivite.force,
@@ -329,6 +365,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'etirements',
+      termeApi: 'stretching',
       libelle: 'Étirements',
       icone: Icons.accessibility_new,
       categorie: CategorieActivite.force,
@@ -338,6 +375,7 @@ class ActivityType {
     // ----- Danse et loisirs -----
     ActivityType(
       cle: 'danse',
+      termeApi: 'dancing',
       libelle: 'Danse',
       icone: Icons.music_note,
       categorie: CategorieActivite.loisirs,
@@ -345,6 +383,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'bowling',
+      termeApi: 'bowling',
       libelle: 'Bowling',
       icone: Icons.sports_baseball,
       categorie: CategorieActivite.loisirs,
@@ -352,6 +391,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'equitation',
+      termeApi: 'horseback riding',
       libelle: 'Équitation',
       icone: Icons.pets,
       categorie: CategorieActivite.loisirs,
@@ -359,6 +399,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'golf',
+      termeApi: 'golf',
       libelle: 'Golf',
       icone: Icons.sports_golf,
       categorie: CategorieActivite.loisirs,
@@ -366,6 +407,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'escalade',
+      termeApi: 'rock climbing',
       libelle: 'Escalade',
       icone: Icons.terrain,
       categorie: CategorieActivite.loisirs,
@@ -373,6 +415,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'athletisme',
+      termeApi: 'track and field',
       libelle: 'Athlétisme',
       icone: Icons.sports_score,
       categorie: CategorieActivite.loisirs,
@@ -380,6 +423,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'patinage',
+      termeApi: 'ice skating',
       libelle: 'Patinage',
       icone: Icons.ice_skating,
       categorie: CategorieActivite.loisirs,
@@ -387,6 +431,7 @@ class ActivityType {
     ),
     ActivityType(
       cle: 'ski',
+      termeApi: 'skiing',
       libelle: 'Ski',
       icone: Icons.downhill_skiing,
       categorie: CategorieActivite.loisirs,

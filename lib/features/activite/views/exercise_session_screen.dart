@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../models/activity_type.dart';
 import '../models/member.dart';
+import '../services/calories_service.dart';
 import '../services/sensor_calculs.dart';
 import '../services/sensor_service.dart';
 import '../viewmodels/activity_viewmodel.dart';
@@ -35,6 +36,7 @@ class _ExerciseSessionScreenState extends State<ExerciseSessionScreen> {
     type: widget.type,
     membre: widget.membre,
     capteurs: widget.capteurs,
+    caloriesService: context.read<CaloriesService>(),
   );
 
   @override
@@ -527,6 +529,30 @@ class _VueResume extends StatelessWidget {
                       libelle: 'Séries',
                       valeur: '${vm.series}',
                     ),
+                ],
+              ),
+              // Source des calories (API Ninjas, cache ou estimation MET).
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  if (vm.rechercheCaloriesEnCours) ...[
+                    const SizedBox(
+                      width: 12,
+                      height: 12,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else ...[
+                    const Icon(Icons.local_fire_department, size: 16),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Text(
+                      // L'icône 🔥 indique déjà qu'il s'agit des calories.
+                      vm.texteSourceCalories,
+                      style: texte.bodySmall,
+                    ),
+                  ),
                 ],
               ),
               if (debut != null && fin != null) ...[

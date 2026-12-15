@@ -137,7 +137,7 @@ void main() {
 
       // 2) Ouverture avec le code actuel : migration v3.
       final v3 = await DatabaseHelper.ouvrir(chemin, factory: factory);
-      expect(await v3.getVersion(), 3);
+      expect(await v3.getVersion(), DatabaseHelper.databaseVersion);
       expect(await colonnes(v3), contains('duree_active'));
       final ancienne = Activity.fromMap((await v3.query('activities')).first);
       expect(ancienne.type, 'tennis');
@@ -169,6 +169,86 @@ void main() {
       expect(seance.dureeEffective, const Duration(minutes: 30, seconds: 15));
 
       await v3.close();
+      await dossier.delete(recursive: true);
+    },
+  );
+
+  test(
+    'une base v3 passe en v4 : table de cache créée, rien d’autre touché',
+    () async {
+      final dossier = await Directory.systemTemp.createTemp('panier_malin_');
+      final chemin = '${dossier.path}${Platform.pathSeparator}v3.db';
+
+      // 1) Base v3 avec une activité.
+      final v3 = await factory.openDatabase(
+        chemin,
+        options: OpenDatabaseOptions(
+          version: 3,
+          onCreate: (db, _) async {
+            await DatabaseHelper.creerTablesV1(db);
+            await DatabaseHelper.migrerVersV2(db);
+            await DatabaseHelper.migrerVersV3(db);
+          },
+        ),
+      );
+      await v3.insert('activities', {
+        'member_id': 1,
+        'type': 'course',
+        'debut': '2026-12-20T10:00:00.000',
+        'fin': '2026-12-20T10:40:00.000',
+        'calories': 300,
+        'source': 'capteur',
+        'duree_active': 1815,
+      });
+      // Schéma de toutes les tables AVANT la migration.
+      Future<Map<String, String>> schemas(Database db) async {
+        final lignes = await db.rawQuery(
+          "SELECT name, sql FROM sqlite_master WHERE type = 'table' "
+          "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+        );
+        return {
+          for (final l in lignes) l['name'] as String: l['sql'] as String,
+        };
+      }
+
+      final avant = await schemas(v3);
+      await v3.close();
+
+      // 2) Migration v4.
+      final v4 = await DatabaseHelper.ouvrir(chemin, factory: factory);
+      expect(await v4.getVersion(), 4);
+      final apres = await schemas(v4);
+
+      // Nouvelle table de la Gestion 6…
+      expect(apres.keys, contains('calories_api_cache'));
+      // … et les autres tables sont strictement identiques.
+      for (final table in avant.keys) {
+        expect(apres[table], avant[table], reason: table);
+      }
+      expect(apres.length, avant.length + 1);
+
+      // Données conservées.
+      final seance = Activity.fromMap((await v4.query('activities')).first);
+      expect(seance.dureeActiveSecondes, 1815);
+
+      // Contrainte UNIQUE(terme, poids_kg).
+      await v4.insert('calories_api_cache', {
+        'terme': 'running',
+        'poids_kg': 60,
+        'kcal_par_heure': 600,
+        'date_maj': '2026-12-21T10:00:00.000',
+      });
+      expect(
+        () => v4.insert('calories_api_cache', {
+          'terme': 'running',
+          'poids_kg': 60,
+          'kcal_par_heure': 610,
+          'date_maj': '2026-12-21T11:00:00.000',
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+
+      await v4.close();
       await dossier.delete(recursive: true);
     },
   );

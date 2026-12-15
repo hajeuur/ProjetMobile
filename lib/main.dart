@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'features/activite/services/api_key_store.dart';
+import 'features/activite/services/calories_api_service.dart';
+import 'features/activite/services/calories_service.dart';
 import 'features/activite/viewmodels/activity_viewmodel.dart';
 import 'features/activite/viewmodels/daily_report_viewmodel.dart';
 import 'features/activite/viewmodels/goal_viewmodel.dart';
@@ -20,6 +23,14 @@ class PanierMalinApp extends StatelessWidget {
     // les écrans grâce à provider. On lance tout de suite le chargement.
     return MultiProvider(
       providers: [
+        // Clé de l'API Ninjas (stockage sécurisé) et calcul des calories
+        // (cache → API → formule MET), partagés par les écrans.
+        Provider<ApiKeyStore>(create: (_) => const SecureApiKeyStore()),
+        Provider<CaloriesService>(
+          create: (context) => CaloriesService(
+            api: CaloriesApiService(cles: context.read<ApiKeyStore>()),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => ActivityViewModel()..charger()),
         ChangeNotifierProvider(
           create: (_) => DailyReportViewModel()..charger(),

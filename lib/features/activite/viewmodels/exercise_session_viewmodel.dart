@@ -6,6 +6,7 @@ import '../models/activity.dart';
 import '../models/activity_type.dart';
 import '../models/member.dart';
 import '../services/calories_estimator.dart';
+import '../services/calories_service.dart';
 import '../services/sensor_calculs.dart';
 import '../services/sensor_service.dart';
 
@@ -26,6 +27,7 @@ class ExerciseSessionViewModel extends ChangeNotifier {
   ExerciseSessionViewModel({
     required this.type,
     required this.membre,
+    required this.caloriesService,
     SensorService? capteurs,
   }) : capteurs = capteurs ?? SensorService() {
     // Quand les capteurs changent, l'écran doit se redessiner.
@@ -35,6 +37,12 @@ class ExerciseSessionViewModel extends ChangeNotifier {
   final ActivityType type;
   final Member membre;
   final SensorService capteurs;
+  final CaloriesService caloriesService;
+
+  /// Taux de calories du résumé (cache → API → MET), null pendant la
+  /// recherche ou pendant la séance.
+  TauxCalorique? _tauxResume;
+  bool rechercheCaloriesEnCours = false;
 
   /// Temps de repos proposé après une série de musculation.
   static const Duration dureeRepos = Duration(seconds: 90);
@@ -100,13 +108,34 @@ class ExerciseSessionViewModel extends ChangeNotifier {
         .key;
   }
 
-  /// Calories en direct : MET × intensité × poids × durée ACTIVE.
-  int get calories => CaloriesEstimator.estimer(
-    type: type,
-    intensite: intensiteDominante,
-    poidsKg: membre.poids,
-    duree: dureeActive,
-  );
+  /// Calories :
+  ///   - pendant la séance : formule MET en direct (pas de réseau) ;
+  ///   - au résumé : taux du cache ou de l'API Ninjas s'il est disponible.
+  /// Toujours calculées sur la durée ACTIVE (sans les pauses).
+  int get calories {
+    final taux = _tauxResume;
+    if (taux != null) {
+      return taux.calories(
+        type: type,
+        intensite: intensiteDominante,
+        duree: dureeActive,
+      );
+    }
+    return CaloriesEstimator.estimer(
+      type: type,
+      intensite: intensiteDominante,
+      poidsKg: membre.poids,
+      duree: dureeActive,
+    );
+  }
+
+  /// Texte affiché sous les calories.
+  String get texteSourceCalories {
+    if (phase != PhaseSeance.resume) return 'Estimation MET en direct';
+    if (rechercheCaloriesEnCours) return 'Recherche des calories…';
+    return (_tauxResume ?? CaloriesService.tauxMet(type, membre.poids))
+        .texteSource;
+  }
 
   /// Temps de repos restant (musculation), ou null.
   Duration? get reposRestant {
@@ -197,6 +226,18 @@ class ExerciseSessionViewModel extends ChangeNotifier {
     _finRepos = null;
     fin = DateTime.now();
     phase = PhaseSeance.resume;
+    notifyListeners();
+    _chercherTauxResume();
+  }
+
+  /// Cherche le taux de calories pour le résumé, sans bloquer l'écran.
+  Future<void> _chercherTauxResume() async {
+    rechercheCaloriesEnCours = true;
+    notifyListeners();
+    final taux = await caloriesService.taux(type, membre.poids);
+    if (_libere) return; // l'écran a été fermé entre-temps
+    _tauxResume = taux;
+    rechercheCaloriesEnCours = false;
     notifyListeners();
   }
 

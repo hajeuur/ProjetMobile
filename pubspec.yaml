@@ -44,6 +44,8 @@ dependencies:
   # Version 12 : la 13 exige le SDK Android 37 (non supporté par Android Gradle 9.1)
   permission_handler: ^12.0.1
   wakelock_plus: ^1.8.2
+  http: ^1.7.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

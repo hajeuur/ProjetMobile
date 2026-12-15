@@ -18,10 +18,14 @@ import 'package:panier_malin/features/activite/models/activity_type.dart';
 import 'package:panier_malin/features/activite/models/member.dart';
 import 'package:panier_malin/features/activite/repositories/activity_goal_repository.dart';
 import 'package:panier_malin/features/activite/repositories/activity_repository.dart';
+import 'package:panier_malin/features/activite/repositories/calories_cache_repository.dart';
 import 'package:panier_malin/features/activite/repositories/member_reader.dart';
+import 'package:panier_malin/features/activite/services/api_key_store.dart';
+import 'package:panier_malin/features/activite/services/calories_service.dart';
 import 'package:panier_malin/features/activite/services/sensor_service.dart';
 import 'package:panier_malin/features/activite/viewmodels/activity_viewmodel.dart';
 import 'package:panier_malin/features/activite/viewmodels/goal_viewmodel.dart';
+import 'package:panier_malin/features/activite/views/api_settings_screen.dart';
 import 'package:panier_malin/features/activite/views/activity_form_screen.dart';
 import 'package:panier_malin/features/activite/views/activity_list_screen.dart';
 import 'package:panier_malin/features/activite/views/exercise_screen.dart';
@@ -75,6 +79,30 @@ class FauxObjectifs extends ActivityGoalRepository {
   @override
   Future<ActivityGoal> getOuDefaut(int memberId) async =>
       ActivityGoal(id: 1, memberId: memberId, pasVises: 10000, etagesVises: 10);
+}
+
+/// Faux cache (aucune base de données).
+class FauxCache extends CaloriesCacheRepository {
+  @override
+  Future<int> compter() async => 12;
+}
+
+/// Faux service de calories : répond tout de suite avec un long message,
+/// pour vérifier que le texte de la source tient à l'écran.
+class FauxCalories extends CaloriesService {
+  FauxCalories() : super(cache: FauxCache());
+  @override
+  Future<TauxCalorique> taux(ActivityType type, double? poidsKg) async =>
+      CaloriesService.tauxMet(type, poidsKg, message: 'pas de clé API');
+}
+
+class FausseCle implements ApiKeyStore {
+  @override
+  Future<String?> lire() async => 'abcdefghijklmnop1234';
+  @override
+  Future<void> ecrire(String cle) async {}
+  @override
+  Future<void> effacer() async {}
 }
 
 /// Faux capteurs : aucune plateforme appelée, valeurs fixes.
@@ -140,6 +168,8 @@ Future<void> afficher(
   await tester.pumpWidget(
     MultiProvider(
       providers: [
+        Provider<ApiKeyStore>.value(value: FausseCle()),
+        Provider<CaloriesService>.value(value: FauxCalories()),
         ChangeNotifierProvider.value(value: activites),
         ChangeNotifierProvider.value(value: objectifs),
       ],
@@ -216,6 +246,11 @@ void main() {
         await tester.tap(find.text('Terminer'));
         await tester.pump();
         expect(find.text('Résumé de la séance'), findsOneWidget);
+        await tester.pump(); // réponse du (faux) service de calories
+        expect(
+          find.text('Source : Estimation MET — pas de clé API'),
+          findsOneWidget,
+        );
         final enregistrer = tester.getRect(find.text('Enregistrer'));
         expect(enregistrer.right, lessThanOrEqualTo(360));
         expect(find.text('Modifier'), findsOneWidget);
@@ -236,6 +271,17 @@ void main() {
     testWidgets('liste des activités $suffixe', (tester) async {
       await afficher(tester, const ActivityListScreen(), echelleTexte: echelle);
       expect(find.text('Tennis de table'), findsOneWidget);
+      await fermer(tester);
+    });
+
+    testWidgets('écran Réglages $suffixe', (tester) async {
+      await afficher(tester, const ApiSettingsScreen(), echelleTexte: echelle);
+      await tester.pump();
+      expect(find.textContaining('1234'), findsOneWidget); // clé masquée
+      expect(find.textContaining('abcdef'), findsNothing); // jamais en clair
+      await tester.enterText(find.byType(TextField), 'nouvelle-cle');
+      await tester.pump();
+      expect(find.text('Enregistrer'), findsOneWidget);
       await fermer(tester);
     });
 
