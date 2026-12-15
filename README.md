@@ -6,7 +6,7 @@ Ce dépôt contient pour l'instant la **gestion 3 — Recettes**, utilisable seu
 ```
 flutter pub get
 flutter run          # Android de préférence (capteur de proximité, micro)
-flutter test         # tests de la logique, du service (SQLite en mémoire) et de l'écran d'accueil
+flutter test         # 40 tests : logique, service (SQLite en mémoire), écrans, Chef IA (Ollama simulé)
 ```
 
 ## Gestion 3 — Recettes
@@ -30,12 +30,67 @@ flutter test         # tests de la logique, du service (SQLite en mémoire) et d
 | Capteurs désactivables, mode grand format | `services/cooking_settings.dart` (bouton « Capteurs » du mode cuisine) |
 | **Chef IA (Ollama local)** : recette anti-gaspi générée puis vérifiée, questions « Chef, … » en mode cuisine | `services/chef_ai.dart`, `services/chef_assistant.dart`, `logic/chef_prompts.dart`, `ui/chef_screen.dart` |
 
-Le Chef IA utilise un modèle d'IA **local** (Ollama sur le PC, modèle `qwen2.5` par défaut) : aucune API
-externe. L'IA propose, l'application vérifie (allergies, régime, calories). Mise en route :
-`docs/explication_gestion_recettes.md`, section 13.
-
 TheMealDB ne fournit ni calories ni portions : à l'import, on suppose 4 portions et les calories sont
 estimées (`logic/calorie_estimator.dart`). Elles restent modifiables dans la fiche.
+
+## Intelligence artificielle — le Chef IA
+
+La gestion Recettes intègre un assistant de cuisine basé sur un **modèle de langage local**, exécuté par
+[Ollama](https://ollama.com) sur le PC (modèle `qwen2.5` par défaut). **Aucune API externe** : pas de clé,
+pas d'abonnement, les données ne quittent pas le réseau local.
+
+```
+Téléphone / émulateur ──HTTP (réseau local ou câble USB)──▶ PC : Ollama :11434 ──▶ qwen2.5
+```
+
+### Fonctionnalités
+
+| Fonctionnalité | Description |
+|---|---|
+| **✨ Recette anti-gaspi** (bouton *Ajouter*) | L'IA invente une recette avec les produits qui **périment dans 3 jours ou moins**, pour le repas, le nombre de portions et l'envie choisis. |
+| **Photo d'illustration** | L'IA donne le nom anglais du plat ; l'application choisit la photo du plat le plus ressemblant sur TheMealDB (les modèles installés ne génèrent pas d'images). |
+| **« Chef, … » en mode cuisine** | Question posée à la voix (ou tapée avec ✨) : la réponse tient compte de la recette, de l'étape en cours, du stock et des interdits du foyer ; elle est **lue à voix haute**. |
+
+### Principe : l'IA propose, les règles vérifient, l'utilisateur valide
+
+1. L'application prépare la demande : produits urgents, calories visées (objectif × part du repas),
+   allergies et régimes du foyer.
+2. Ollama répond dans un **format JSON imposé** (sortie structurée, réponse en flux pour afficher la progression).
+3. L'application **vérifie** la proposition avec ses propres règles :
+   - allergies et régimes (`DietaryChecker`) : recette interdite → **refusée et redemandée** en expliquant le refus ;
+   - calories **recalculées** (`estimateCalories`) ;
+   - score anti-gaspi calculé par l'application ;
+   - réponse vocale citant un interdit → **avertissement** affiché et lu.
+4. L'utilisateur relit la recette dans le **formulaire pré-rempli** et l'enregistre (rien n'est enregistré automatiquement).
+
+Sans Ollama, l'application affiche « Chef IA indisponible » et tout le reste fonctionne normalement.
+
+### Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `logic/chef_prompts.dart` | Messages envoyés au modèle, schéma JSON, lecture et nettoyage des réponses |
+| `logic/chef_photo.dart` | Choix de la photo d'illustration la plus ressemblante |
+| `services/chef_ai.dart` | Interface `ChefAi`, implémentation `OllamaChefAi` (`/api/chat`, `/api/tags`), réglages |
+| `services/chef_assistant.dart` | Orchestration et vérification par les règles de l'application |
+| `viewmodels/chef_view_model.dart`, `ui/chef_screen.dart` | Écran ✨ Chef IA et ses réglages (⚙) |
+| `logic/voice_commands.dart`, `viewmodels/cooking_view_model.dart` | Commande vocale « Chef, … » en mode cuisine |
+| `test/recipes/chef_ai_test.dart` | Tests avec Ollama et TheMealDB simulés |
+
+### Mise en route
+
+1. Installer [Ollama](https://ollama.com) sur le PC, puis : `ollama pull qwen2.5`
+   (plus rapide sur une petite carte graphique : `ollama pull qwen2.5:3b`, à choisir dans les réglages).
+2. Dans l'application : ✨ Chef IA → ⚙ → choisir l'adresse, puis **Enregistrer et tester** :
+
+| Appareil | Adresse | Préparation |
+|---|---|---|
+| Émulateur Android | `http://10.0.2.2:11434` (par défaut) | aucune |
+| Téléphone branché en USB | `http://localhost:11434` | sur le PC : `adb reverse tcp:11434 tcp:11434` (à refaire après avoir débranché) |
+| Téléphone en Wi-Fi | `http://<IP du PC>:11434` | variable `OLLAMA_HOST=0.0.0.0`, port 11434 ouvert dans le pare-feu |
+
+Temps indicatifs avec `qwen2.5` (7B) sur un PC portable : environ 1 minute pour une recette, 2 à 5 secondes
+pour une question. Détails et réponses d'examen : `docs/explication_gestion_recettes.md`, section 13.
 
 ## Intégration avec les autres gestions
 
