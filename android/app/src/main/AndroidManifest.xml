@@ -5,10 +5,13 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-feature android:name="android.hardware.sensor.proximity" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- usesCleartextTraffic : le Chef IA joint Ollama en http:// sur le réseau
+         local (PC de la maison, pas d'HTTPS). TheMealDB reste en https. -->
     <application
         android:label="panier_malin"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -29,6 +29,26 @@ class IngredientsCommand extends VoiceCommand {
   const IngredientsCommand();
 }
 
+/// « Chef, par quoi je remplace la crème ? » : question libre envoyée à l'IA.
+/// [question] peut être vide (« Chef ? » tout seul).
+class AskChefCommand extends VoiceCommand {
+  const AskChefCommand(this.question);
+  final String question;
+}
+
+/// Le mot « chef » doit arriver au début de la phrase (au plus 2 mots avant :
+/// « dis chef », « ok chef »), pour ne pas confondre avec une phrase qui le
+/// contient par hasard.
+final _chefWord = RegExp(r'\bchef\b[\s,.:;!?]*', caseSensitive: false);
+
+AskChefCommand? _parseChefQuestion(String spoken) {
+  final m = _chefWord.firstMatch(spoken);
+  if (m == null) return null;
+  final before = spoken.substring(0, m.start).trim();
+  if (before.isNotEmpty && before.split(RegExp(r'\s+')).length > 2) return null;
+  return AskChefCommand(spoken.substring(m.end).trim());
+}
+
 const _numberWords = {
   'zero': 0, 'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4, 'cinq': 5, 'six': 6, 'sept': 7,
   'huit': 8, 'neuf': 9, 'dix': 10, 'onze': 11, 'douze': 12, 'treize': 13, 'quatorze': 14,
@@ -95,6 +115,11 @@ VoiceCommand? parseVoiceCommand(String spoken) {
   final t = normalize(spoken);
   if (t.isEmpty) return null;
   bool has(List<String> keys) => keys.any((k) => containsWord(t, k));
+
+  // Une question au Chef passe avant les commandes : « Chef, après la cuisson
+  // je fais quoi ? » ne doit pas être compris comme « suivant ».
+  final chef = _parseChefQuestion(spoken);
+  if (chef != null) return chef;
 
   if (has(['minuteur', 'minuterie', 'timer', 'chrono', 'chronometre'])) {
     if (has(['arrete', 'arreter', 'stop', 'stoppe', 'annule', 'annuler'])) return const StopTimerCommand();

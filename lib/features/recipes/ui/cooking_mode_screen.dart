@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../logic/portion_scaler.dart';
 import '../models/recipe.dart';
+import '../services/chef_assistant.dart';
 import '../services/cooking_devices.dart';
 import '../services/cooking_settings.dart';
 import '../services/recipe_service.dart';
@@ -26,13 +27,21 @@ class CookingModeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final service = context.read<RecipeService>();
+    final chef = context.read<ChefAssistant>();
+    final ingredients = scaleRecipe(recipe, servings).ingredients;
     return ChangeNotifierProvider(
       create: (c) => CookingViewModel(
         title: recipe.title,
         steps: recipe.steps,
-        ingredients: scaleRecipe(recipe, servings).ingredients,
+        ingredients: ingredients,
         devices: c.read<CookingDevices>(),
         settingsStore: CookingSettingsStore(service.repository),
+        askChef: (question, step) => chef.ask(
+          question: question,
+          recipeTitle: recipe.title,
+          ingredients: ingredients,
+          currentStep: step,
+        ),
       )..start(),
       child: _CookingView(recipe: recipe, servings: servings, mealPlanId: mealPlanId),
     );
@@ -81,7 +90,8 @@ class _CookingView extends StatelessWidget {
         context,
         'Utiliser le micro ?',
         'PanierMalin utilise le micro uniquement pendant le mode cuisine, pour comprendre '
-            '« suivant », « précédent », « répète » ou « minuteur 10 minutes » sans toucher l\'écran.',
+            '« suivant », « précédent », « répète » ou « minuteur 10 minutes » sans toucher l\'écran. '
+            'Commencez par « Chef » pour poser une question à l\'IA (ex. « Chef, par quoi je remplace la crème ? »).',
         ok: 'Continuer',
       );
       if (!ok) return;
@@ -135,6 +145,12 @@ class _CookingView extends StatelessWidget {
     );
   }
 
+  /// Question tapée au clavier (utile sur l'émulateur, sans micro).
+  Future<void> _typeQuestion(BuildContext context, CookingViewModel vm) async {
+    final question = await showDialog<String>(context: context, builder: (_) => const _ChefQuestionDialog());
+    if (question != null && question.trim().isNotEmpty) await vm.askChefQuestion(question);
+  }
+
   void _ingredients(BuildContext context, CookingViewModel vm) {
     showModalBottomSheet(
       context: context,
@@ -164,6 +180,11 @@ class _CookingView extends StatelessWidget {
       appBar: AppBar(
         title: Text(recipe.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_awesome),
+            tooltip: 'Demander au Chef IA',
+            onPressed: vm.chefThinking ? null : () => _typeQuestion(context, vm),
+          ),
           IconButton(icon: const Icon(Icons.list_alt), tooltip: 'Ingrédients', onPressed: () => _ingredients(context, vm)),
           IconButton(icon: const Icon(Icons.tune), tooltip: 'Capteurs', onPressed: () => _settings(context, vm)),
         ],
@@ -210,6 +231,7 @@ class _CookingView extends StatelessWidget {
               ),
             ),
           ),
+          if (vm.chefThinking || vm.chefAnswer != null || vm.chefError != null) _ChefPanel(vm: vm),
           if (vm.feedback != null)
             Container(
               width: double.infinity,
@@ -291,4 +313,87 @@ class _CookingView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Réponse du Chef IA affichée sous l'étape (elle est aussi lue à voix haute).
+class _ChefPanel extends StatelessWidget {
+  const _ChefPanel({required this.vm});
+  final CookingViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final answer = vm.chefAnswer;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      color: theme.colorScheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 4, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.auto_awesome, size: 18),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('« ${vm.chefQuestion ?? ''} »', style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+            ),
+            IconButton(icon: const Icon(Icons.close, size: 18), tooltip: 'Fermer', onPressed: vm.chefThinking ? null : vm.closeChefAnswer),
+          ]),
+          if (vm.chefThinking)
+            const Row(children: [
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 8),
+              Text('Le Chef réfléchit…'),
+            ])
+          else if (vm.chefError != null)
+            Text(vm.chefError!, style: TextStyle(color: theme.colorScheme.error))
+          else if (answer != null) ...[
+            Text(answer.text, style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onTertiaryContainer)),
+            if (answer.warnings.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '⚠ Vérifié par l\'application : la réponse cite un interdit du foyer (${answer.warnings.join(' · ')}).',
+                  style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold),
+                ),
+              ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+class _ChefQuestionDialog extends StatefulWidget {
+  const _ChefQuestionDialog();
+
+  @override
+  State<_ChefQuestionDialog> createState() => _ChefQuestionDialogState();
+}
+
+class _ChefQuestionDialogState extends State<_ChefQuestionDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Demander au Chef'),
+        content: TextField(
+          controller: _controller,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 3,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Par quoi je remplace la crème ?'),
+          onSubmitted: (v) => Navigator.pop(context, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Demander')),
+        ],
+      );
 }

@@ -466,7 +466,7 @@ Dans l'autre sens, la gestion 6 appelle `RecipeService.caloriesConsumedPerPerson
 
 ## 10. Les tests
 
-Lancer : `flutter test` (20 tests).
+Lancer : `flutter test` (38 tests). Ollama n'est **pas** nécessaire : il est simulé.
 - [logic_test.dart](../test/recipes/logic_test.dart) : mesures, traduction, découpage des étapes, conversion
   TheMealDB, calories, commandes vocales, geste de la main (avec `fake_async` pour simuler le temps),
   menu automatique.
@@ -475,6 +475,10 @@ Lancer : `flutter test` (20 tests).
   **fausse API** (`MockClient`) et vérification du cache.
 - [cooking_view_model_test.dart](../test/recipes/cooking_view_model_test.dart) : mode cuisine avec faux capteurs.
 - [widget_test.dart](../test/widget_test.dart) : l'application démarre et masque la recette aux cacahuètes.
+- [form_pickers_test.dart](../test/recipes/form_pickers_test.dart) : champs « liste ou saisie », virgule, formulaire complet.
+- [chef_ai_test.dart](../test/recipes/chef_ai_test.dart) : Chef IA avec un **faux Ollama** (`MockClient` qui
+  renvoie un flux NDJSON) : détection de « Chef, … », lecture du JSON, recette avec arachide **refusée puis
+  redemandée**, calories recalculées, interdit signalé dans une réponse, erreurs (modèle absent, serveur éteint).
 
 ---
 
@@ -488,6 +492,9 @@ Lancer : `flutter test` (20 tests).
 - Le menu est un algorithme **glouton** : bon et rapide, mais pas forcément l'optimum absolu.
 - La reconnaissance vocale Android a besoin des services Google ; sur émulateur, la proximité se simule dans
   *Extended controls → Virtual sensors*.
+- Chef IA : il faut que le PC avec Ollama soit allumé et sur le même Wi-Fi ; une recette prend ~1 min avec
+  `qwen2.5` (7B) sur ce PC (réponse à une question : 2 à 5 s). Les réponses d'une IA peuvent être imparfaites :
+  c'est pourquoi l'application les **vérifie** et l'utilisateur **valide**.
 
 ---
 
@@ -515,3 +522,91 @@ Lancer : `flutter test` (20 tests).
     nombres en lettres (§7.2).
 12. **Comment as-tu testé sans téléphone ?** Interfaces pour le matériel + fausses implémentations, SQLite en
     mémoire, `MockClient` pour l'API, `fake_async` pour le temps.
+13. **Où est l'IA dans ta partie ?** Le Chef IA (§13) : un modèle de langage **local** (Ollama) propose des
+    recettes anti-gaspi et répond aux questions en mode cuisine. Il ne décide rien : les règles vérifient.
+14. **Pourquoi ne pas faire confiance à l'IA ?** Elle peut se tromper (calories, allergène). Donc :
+    `DietaryChecker` refuse une recette interdite (et la redemande en expliquant le refus), l'estimateur
+    recalcule les calories, le score anti-gaspi est calculé par l'app, et l'utilisateur valide dans le formulaire.
+
+---
+
+## 13. Le Chef IA (intelligence artificielle locale avec Ollama)
+
+### Ce que fait le Chef IA
+1. **✨ Chef IA : recette anti-gaspi** (bouton **Ajouter** de la liste) : l'IA **invente une recette** avec les
+   produits qui **périment bientôt**, pour le repas choisi et le nombre de portions du foyer.
+2. **« Chef, … » en mode cuisine** : on pose une question à voix haute (« Chef, je n'ai plus de poivron, je mets
+   quoi ? ») ; la réponse est **lue au haut-parleur** et affichée. Le bouton ✨ du mode cuisine permet de taper
+   la question (pratique sur l'émulateur).
+
+### Sans API externe
+Le modèle tourne sur **le PC** avec **Ollama** (logiciel gratuit qui fait tourner des modèles d'IA en local).
+Le téléphone lui parle en HTTP sur le **réseau local** : aucune donnée ne part sur internet, pas de clé d'API,
+pas d'abonnement. Modèle par défaut : **qwen2.5** (bon en français et en JSON) ; modifiable dans les réglages.
+
+```
+Téléphone / émulateur ──HTTP (Wi-Fi local)──▶ PC : Ollama :11434 ──▶ modèle qwen2.5
+```
+
+### Le principe à retenir : l'IA propose, les règles vérifient
+
+| Étape | Qui | Fichier |
+|---|---|---|
+| Lire le stock, garder ce qui périme sous 3 jours | l'app | `services/chef_assistant.dart` (`kitchen`) |
+| Écrire la demande : produits urgents, calories visées (objectif × part du repas), **interdits** du foyer | l'app | `logic/chef_prompts.dart` (`buildRecipeMessages`) |
+| Inventer la recette, **au format JSON imposé** (titre, catégorie, ingrédients avec unités autorisées, étapes) | l'IA | `services/chef_ai.dart` (`OllamaChefAi`) |
+| Lire et nettoyer le JSON | l'app | `parseChefRecipe` |
+| **Vérifier allergies et régime** : si refusée, **redemander une fois** en expliquant le refus | l'app | `DietaryChecker` (le même que pour la liste) |
+| **Recalculer les calories** (l'IA se trompe souvent) | l'app | `estimateCalories` |
+| Calculer le **score anti-gaspi** | l'app | `antiGaspiScore` |
+| Trouver une **photo d'illustration** : l'IA donne le nom anglais du plat et son ingrédient principal ; l'app cherche sur TheMealDB le plat le plus ressemblant (type de plat ×2, ingrédient +1) | l'IA + l'app | `logic/chef_photo.dart`, `findPhoto` |
+| Corriger et **enregistrer** | l'utilisateur | formulaire habituel (`RecipeEditScreen`) |
+
+Pour les questions en cuisine, l'app envoie : la recette, **l'étape en cours**, le stock et les interdits. La
+réponse est nettoyée pour la voix (`cleanSpokenAnswer`) puis **vérifiée** : si elle cite un interdit
+(ex. « cacahuète »), un avertissement rouge est affiché et lu (`forbiddenMentions`).
+
+### Détails techniques (pour l'examen)
+- **API Ollama** : `POST /api/chat` avec `messages` (rôle `system` = consignes, rôle `user` = demande),
+  `stream: true` (la réponse arrive **morceau par morceau** : l'écran affiche la progression) et
+  `format` = un **schéma JSON** (sortie structurée : le modèle est obligé de répondre dans ce format).
+  `GET /api/tags` liste les modèles installés (bouton « Enregistrer et tester »).
+- **« Chef » ou commande ?** Dans `voice_commands.dart`, une phrase qui **commence** par « chef » (« ok chef »,
+  « dis chef » acceptés) devient `AskChefCommand` ; elle est testée **avant** les autres commandes pour que
+  « Chef, après la cuisson je fais quoi ? » ne soit pas compris comme « suivant ». Les commandes habituelles
+  restent sans IA : instantanées et hors ligne.
+- **MVVM** : `ChefAi` (interface) → `OllamaChefAi` (implémentation) ; `ChefAssistant` (service, règles) ;
+  `ChefViewModel` ; `ChefScreen`. En test, `ChefAi` est remplacé par un faux.
+- **Réglages** (⚙ de l'écran Chef IA), enregistrés dans `recipe_settings` (`ai.enabled`, `ai.baseUrl`,
+  `ai.model`) : activer/désactiver, adresse d'Ollama, modèle.
+- **Android** : `usesCleartextTraffic="true"` dans le manifeste, car Ollama est en `http://` (pas `https`) sur
+  le réseau local.
+- **Si Ollama est éteint** : message clair (« Impossible de joindre Ollama… ») et le reste de l'app marche.
+- **Pourquoi la photo n'est pas « générée » ?** Les modèles installés (qwen2.5, phi4, mistral) ne produisent que
+  du **texte**. Générer une image en local demanderait un autre modèle (type Stable Diffusion), trop lourd pour
+  une carte graphique de 4 Go. On affiche donc une **photo d'illustration** d'un plat ressemblant (mention à
+  l'écran), remplaçable par la vraie photo dans le formulaire. Sans internet : pas de photo, la recette reste valable.
+
+### Faire marcher le Chef IA
+**Sur l'émulateur** : rien à faire, Ollama doit juste être lancé sur le PC. Adresse par défaut
+`http://10.0.2.2:11434` (10.0.2.2 = le PC vu depuis l'émulateur).
+
+**Sur un vrai téléphone branché en USB (le plus simple)** :
+1. Sur le PC : `adb reverse tcp:11434 tcp:11434` (adb est dans `%LOCALAPPDATA%\Android\Sdk\platform-tools`).
+   Ce « tunnel » fait que `localhost:11434` **sur le téléphone** mène à Ollama **sur le PC**, par le câble :
+   pas de Wi-Fi, pas de pare-feu, pas de réglage d'Ollama.
+2. Dans l'app : ✨ Chef IA → ⚙ → **Téléphone par câble USB** (adresse `http://localhost:11434`) → « ✓ Connecté ».
+3. Le tunnel disparaît si on débranche le câble : relancer la commande du point 1.
+
+**Sur un vrai téléphone sans câble** (même Wi-Fi que le PC) :
+1. Autoriser Ollama à écouter le réseau local : Windows → « Modifier les variables d'environnement pour votre
+   compte » → **Nouvelle** : nom `OLLAMA_HOST`, valeur `0.0.0.0`. Quitter Ollama (icône près de l'horloge →
+   *Quit Ollama*) puis le relancer.
+2. Ouvrir le port dans le pare-feu (PowerShell **en administrateur**) :
+   `New-NetFirewallRule -DisplayName "Ollama" -Direction Inbound -Protocol TCP -LocalPort 11434 -Action Allow -Profile Private`
+   (le Wi-Fi doit être en réseau **privé** dans Windows).
+3. Trouver l'IP du PC : `ipconfig` → « Adresse IPv4 » de la carte Wi-Fi (ex. `192.168.1.20`).
+4. Dans l'app : ✨ Chef IA → ⚙ → adresse `http://192.168.1.20:11434` → **Enregistrer et tester** → « ✓ Connecté ».
+
+**Plus rapide** : `ollama pull qwen2.5:3b`, puis mettre le modèle `qwen2.5:3b` dans les réglages (il tient
+entièrement dans la carte graphique de 4 Go).

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../viewmodels/recipe_list_view_model.dart';
+import 'chef_screen.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_edit_screen.dart';
 import 'recipe_import_screen.dart';
@@ -98,7 +99,11 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
           ]),
         ),
       ),
-      floatingActionButton: _AddButton(onCreate: () => _open(const RecipeEditScreen()), onImport: () => _open(const RecipeImportScreen())),
+      floatingActionButton: _AddButton(
+        onCreate: () => _open(const RecipeEditScreen()),
+        onImport: () => _open(const RecipeImportScreen()),
+        onChef: () => _open(const ChefScreen()),
+      ),
       body: RefreshIndicator(
         onRefresh: vm.load,
         child: vm.loading && items.isEmpty
@@ -138,9 +143,10 @@ class _RecipeListScreenState extends State<RecipeListScreen> {
 }
 
 class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onCreate, required this.onImport});
+  const _AddButton({required this.onCreate, required this.onImport, required this.onChef});
   final VoidCallback onCreate;
   final VoidCallback onImport;
+  final VoidCallback onChef;
 
   @override
   Widget build(BuildContext context) => FloatingActionButton.extended(
@@ -151,6 +157,15 @@ class _AddButton extends StatelessWidget {
           context: context,
           builder: (c) => SafeArea(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                leading: const Icon(Icons.auto_awesome),
+                title: const Text('✨ Chef IA : recette anti-gaspi'),
+                subtitle: const Text('Une IA locale invente une recette avec ce qui va périmer'),
+                onTap: () {
+                  Navigator.pop(c);
+                  onChef();
+                },
+              ),
               ListTile(
                 leading: const Icon(Icons.edit_note),
                 title: const Text('Créer une recette personnelle'),

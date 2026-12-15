@@ -73,7 +73,8 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
   late final List<_StepRow> _steps;
   bool _saving = false;
 
-  bool get _isNew => widget.recipe == null;
+  /// Nouvelle recette : formulaire vide, ou brouillon pré-rempli sans id (Chef IA).
+  bool get _isNew => widget.recipe?.id == null;
 
   @override
   void initState() {

@@ -5,8 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../logic/hand_wave_detector.dart';
 import '../logic/voice_commands.dart';
 import '../models/recipe.dart';
+import '../services/chef_assistant.dart';
 import '../services/cooking_devices.dart';
 import '../services/cooking_settings.dart';
+
+/// Pose une question au Chef IA sur l'étape en cours.
+typedef AskChef = Future<ChefAnswer> Function(String question, RecipeStep? currentStep);
 
 class CookingTimer {
   CookingTimer({required this.id, required this.label, required this.total, required this.endsAt});
@@ -30,8 +34,12 @@ class CookingViewModel extends ChangeNotifier {
     required this.ingredients,
     required this.devices,
     required this.settingsStore,
+    this.askChef,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Null si le Chef IA n'est pas disponible.
+  final AskChef? askChef;
 
   final String title;
   final List<RecipeStep> steps;
@@ -51,6 +59,12 @@ class CookingViewModel extends ChangeNotifier {
 
   /// Message bref affiché (geste détecté, commande non comprise…).
   String? feedback;
+
+  /// Chef IA : question en cours, réflexion, dernière réponse.
+  String? chefQuestion;
+  bool chefThinking = false;
+  ChefAnswer? chefAnswer;
+  String? chefError;
   final List<CookingTimer> timers = [];
 
   StreamSubscription<bool>? _proxSub;
@@ -201,9 +215,54 @@ class CookingViewModel extends ChangeNotifier {
         stopAllTimers();
       case IngredientsCommand():
         readIngredients();
+      case AskChefCommand(:final question):
+        askChefQuestion(question);
       case null:
         _setFeedback('Commande non comprise : « $text »');
     }
+    _notify();
+  }
+
+  // ------------------------------------------------------------ Chef IA
+
+  /// Envoie la question au Chef IA, affiche et lit la réponse à voix haute.
+  /// Les interdits du foyer cités dans la réponse sont signalés.
+  Future<void> askChefQuestion(String question) async {
+    final ask = askChef;
+    if (ask == null) {
+      _setFeedback('Chef IA indisponible');
+      return;
+    }
+    if (question.trim().isEmpty) {
+      devices.speaker.speak('Oui ? Dites « Chef » puis votre question.');
+      return;
+    }
+    if (chefThinking) return;
+    chefQuestion = question.trim();
+    chefThinking = true;
+    chefAnswer = null;
+    chefError = null;
+    _notify();
+    try {
+      final a = await ask(chefQuestion!, current);
+      if (_disposed) return;
+      chefAnswer = a;
+      final warning = a.warnings.isEmpty ? '' : ' Attention : cette réponse cite un interdit du foyer, ${a.warnings.join(', ')}.';
+      devices.speaker.speak('${a.text}$warning');
+    } catch (e) {
+      if (_disposed) return;
+      chefError = '$e';
+      devices.speaker.speak('Le chef ne peut pas répondre pour le moment.');
+    } finally {
+      chefThinking = false;
+      _notify();
+    }
+  }
+
+  void closeChefAnswer() {
+    chefAnswer = null;
+    chefError = null;
+    chefQuestion = null;
     _notify();
   }
 

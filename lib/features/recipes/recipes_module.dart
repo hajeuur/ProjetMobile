@@ -5,6 +5,8 @@ import 'package:sqflite/sqflite.dart';
 import 'data/recipe_repository.dart';
 import 'data/themealdb_api.dart';
 import 'integration/gateways.dart';
+import 'services/chef_ai.dart';
+import 'services/chef_assistant.dart';
 import 'services/cooking_devices.dart';
 import 'services/recipe_service.dart';
 import 'viewmodels/meal_plan_view_model.dart';
@@ -32,9 +34,16 @@ class RecipesModule {
         shopping: shopping,
       );
 
-  static List<SingleChildWidget> providers(RecipeService service, {CookingDevices? devices}) => [
+  /// [chefAi] : moteur d'IA du Chef (par défaut Ollama en local).
+  static List<SingleChildWidget> providers(RecipeService service, {CookingDevices? devices, ChefAi? chefAi}) => [
         Provider<RecipeService>.value(value: service),
         Provider<CookingDevices>(create: (_) => devices ?? CookingDevices.device()),
+        Provider<ChefAssistant>(
+          create: (_) => ChefAssistant(
+            service: service,
+            ai: chefAi ?? OllamaChefAi(ChefAiSettingsStore(service.repository)),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => RecipeListViewModel(service)..load()),
         ChangeNotifierProvider(create: (_) => MealPlanViewModel(service)..load()),
         ChangeNotifierProvider(create: (_) => RecipeStatsViewModel(service)..load()),

@@ -28,6 +28,11 @@ flutter test         # tests de la logique, du service (SQLite en mémoire) et d
 | Tri (temps, calories, anti-gaspi), recherche (titre, ingrédient) | `viewmodels/recipe_list_view_model.dart` |
 | Statistiques (plus cuisinées, calories moyennes par repas) | `ui/recipe_stats_screen.dart` |
 | Capteurs désactivables, mode grand format | `services/cooking_settings.dart` (bouton « Capteurs » du mode cuisine) |
+| **Chef IA (Ollama local)** : recette anti-gaspi générée puis vérifiée, questions « Chef, … » en mode cuisine | `services/chef_ai.dart`, `services/chef_assistant.dart`, `logic/chef_prompts.dart`, `ui/chef_screen.dart` |
+
+Le Chef IA utilise un modèle d'IA **local** (Ollama sur le PC, modèle `qwen2.5` par défaut) : aucune API
+externe. L'IA propose, l'application vérifie (allergies, régime, calories). Mise en route :
+`docs/explication_gestion_recettes.md`, section 13.
 
 TheMealDB ne fournit ni calories ni portions : à l'import, on suppose 4 portions et les calories sont
 estimées (`logic/calorie_estimator.dart`). Elles restent modifiables dans la fiche.
