@@ -140,8 +140,12 @@ class _CarteObjectif extends StatelessWidget {
               cible: objectif.etagesVises,
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            // Wrap (et non Row) : si la place manque, le 2e bouton passe à la
+            // ligne au lieu de déborder.
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 4,
               children: [
                 TextButton.icon(
                   // Rien à réinitialiser si l'objectif est déjà par défaut.
@@ -151,7 +155,7 @@ class _CarteObjectif extends StatelessWidget {
                   icon: const Icon(Icons.restart_alt),
                   label: const Text('Réinitialiser'),
                 ),
-                const SizedBox(width: 8),
+
                 FilledButton.tonalIcon(
                   onPressed: () => _modifier(context, objectif),
                   icon: Icon(objectif.estParDefaut ? Icons.add : Icons.edit),

@@ -475,8 +475,9 @@ String formaterDateHeure(DateTime date) {
       '${deuxChiffres(date.hour)}:${deuxChiffres(date.minute)}';
 }
 
-/// Formate une durée en « 1 h 05 min » ou « 45 min ».
+/// Formate une durée en « 1 h 05 min », « 45 min » ou « 40 s ».
 String formaterDuree(Duration duree) {
+  if (duree.inMinutes == 0) return '${duree.inSeconds} s';
   final heures = duree.inHours;
   final minutes = duree.inMinutes % 60;
   if (heures == 0) return '$minutes min';

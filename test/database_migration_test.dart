@@ -16,7 +16,7 @@ void main() {
     return lignes.map((l) => l['name'] as String).toList();
   }
 
-  test('une base v1 existante passe en v2 sans perdre les activités', () async {
+  test('une base v1 existante passe en v3 sans perdre les activités', () async {
     // Fichier temporaire, supprimé à la fin du test.
     final dossier = await Directory.systemTemp.createTemp('panier_malin_');
     final chemin = '${dossier.path}${Platform.pathSeparator}test.db';
@@ -42,7 +42,7 @@ void main() {
 
     // 2) On l'ouvre avec le code actuel : la migration v2 s'applique.
     final v2 = await DatabaseHelper.ouvrir(chemin, factory: factory);
-    expect(await v2.getVersion(), 2);
+    expect(await v2.getVersion(), DatabaseHelper.databaseVersion);
     expect(
       await colonnes(v2),
       containsAll([
@@ -50,6 +50,7 @@ void main() {
         'distance_km',
         'intensite',
         'description',
+        'duree_active',
       ]),
     );
 
@@ -63,17 +64,19 @@ void main() {
     expect(ancienne.caloriesEstimees, isFalse); // saisie à la main avant v2
     expect(ancienne.distanceKm, isNull);
     expect(ancienne.intensite, isNull);
+    expect(ancienne.dureeActiveSecondes, isNull);
+    expect(ancienne.dureeEffective, const Duration(minutes: 30));
 
     await v2.close();
     await dossier.delete(recursive: true);
   });
 
-  test('nouvelle installation : schéma v2 complet', () async {
+  test('nouvelle installation : schéma complet', () async {
     final db = await DatabaseHelper.ouvrir(
       inMemoryDatabasePath,
       factory: factory,
     );
-    expect(await db.getVersion(), 2);
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
     expect(await colonnes(db), contains('calories_estimees'));
 
     // Aller-retour d'une activité avec les nouveaux champs.
@@ -102,4 +105,71 @@ void main() {
 
     await db.close();
   });
+
+  test(
+    'une base v2 passe en v3 : duree_active ajoutée, données conservées',
+    () async {
+      final dossier = await Directory.systemTemp.createTemp('panier_malin_');
+      final chemin = '${dossier.path}${Platform.pathSeparator}v2.db';
+
+      // 1) Base v2 avec une activité utilisant les colonnes v2.
+      final v2 = await factory.openDatabase(
+        chemin,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (db, _) async {
+            await DatabaseHelper.creerTablesV1(db);
+            await DatabaseHelper.migrerVersV2(db);
+          },
+        ),
+      );
+      await v2.insert('activities', {
+        'member_id': 1,
+        'type': 'tennis',
+        'debut': '2026-12-10T18:00:00.000',
+        'fin': '2026-12-10T19:00:00.000',
+        'calories': 438,
+        'source': 'manuel',
+        'calories_estimees': 1,
+        'intensite': 'moyenne',
+      });
+      await v2.close();
+
+      // 2) Ouverture avec le code actuel : migration v3.
+      final v3 = await DatabaseHelper.ouvrir(chemin, factory: factory);
+      expect(await v3.getVersion(), 3);
+      expect(await colonnes(v3), contains('duree_active'));
+      final ancienne = Activity.fromMap((await v3.query('activities')).first);
+      expect(ancienne.type, 'tennis');
+      expect(ancienne.intensite, Intensite.moyenne);
+      expect(ancienne.caloriesEstimees, isTrue);
+      expect(ancienne.dureeActiveSecondes, isNull);
+      expect(ancienne.dureeEffective, const Duration(hours: 1));
+
+      // 3) Une séance avec pauses : durée active ≠ fin − début.
+      final debut = DateTime(2026, 12, 20, 10);
+      final id = await v3.insert(
+        'activities',
+        Activity(
+          memberId: 1,
+          type: 'course',
+          debut: debut,
+          fin: debut.add(const Duration(minutes: 40)),
+          calories: 300,
+          source: 'capteur',
+          dureeActiveSecondes: 30 * 60 + 15, // 30 min 15 s sans les pauses
+        ).toMap(),
+      );
+      final seance = Activity.fromMap(
+        (await v3.query('activities', where: 'id = ?', whereArgs: [id])).first,
+      );
+      expect(seance.source, 'capteur');
+      expect(seance.dureeActiveSecondes, 1815);
+      expect(seance.duree, const Duration(minutes: 40));
+      expect(seance.dureeEffective, const Duration(minutes: 30, seconds: 15));
+
+      await v3.close();
+      await dossier.delete(recursive: true);
+    },
+  );
 }
