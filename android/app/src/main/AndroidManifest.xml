@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Gestion 6 : compter les pas avec le podomètre (Android 10 et plus) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Capteurs utilisés s'ils existent, mais NON obligatoires :
+         l'application s'installe aussi sur les téléphones qui n'en ont pas. -->
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.barometer" android:required="false"/>
     <application
         android:label="panier_malin"
         android:name="${applicationName}"

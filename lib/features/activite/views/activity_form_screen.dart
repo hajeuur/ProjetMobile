@@ -10,22 +10,15 @@ import '../viewmodels/activity_viewmodel.dart';
 
 /// Écran d'ajout manuel (activite == null) ou de modification d'une activité.
 ///
-/// [typeInitial], [debutInitial] et [dureeInitiale] servent à pré-remplir le
-/// formulaire à la fin d'une séance de l'écran Exercice.
+/// [brouillon] : activité PAS ENCORE enregistrée qui sert à pré-remplir le
+/// formulaire (bouton « Modifier » du résumé d'une séance en direct).
+/// Elle sera ajoutée comme nouvelle activité, avec sa source ('capteur').
 /// Renvoie `true` à l'écran précédent si l'enregistrement a réussi.
 class ActivityFormScreen extends StatefulWidget {
-  const ActivityFormScreen({
-    super.key,
-    this.activite,
-    this.typeInitial,
-    this.debutInitial,
-    this.dureeInitiale,
-  });
+  const ActivityFormScreen({super.key, this.activite, this.brouillon});
 
   final Activity? activite;
-  final ActivityType? typeInitial;
-  final DateTime? debutInitial;
-  final Duration? dureeInitiale;
+  final Activity? brouillon;
 
   @override
   State<ActivityFormScreen> createState() => _ActivityFormScreenState();
@@ -53,20 +46,24 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
 
   bool get _estModification => widget.activite != null;
 
+  /// L'activité qui pré-remplit le formulaire (existante ou brouillon).
+  Activity? get _modele => widget.activite ?? widget.brouillon;
+
   @override
   void initState() {
     super.initState();
     final vm = context.read<ActivityViewModel>();
-    final activite = widget.activite;
+    final activite = _modele;
 
     if (activite != null) {
-      // ----- Modification : on pré-remplit avec l'activité existante -----
+      // ----- Modification (ou brouillon) : on pré-remplit -----
       // Le membre n'est repris que s'il existe encore (sinon la liste
       // déroulante planterait).
       _memberId = vm.membre(activite.memberId)?.id;
       _type = ActivityType.depuisCle(activite.type);
       _debut = activite.debut;
-      _duree = _arrondirALaMinute(activite.duree);
+      // Durée active (sans les pauses) si elle est connue.
+      _duree = _arrondirALaMinute(activite.dureeEffective);
       _intensite = activite.intensite ?? Intensite.moyenne;
       _pasCtrl.text = activite.pas == 0 ? '' : '${activite.pas}';
       _etagesCtrl.text = activite.etages == 0 ? '' : '${activite.etages}';
@@ -76,13 +73,10 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
       _caloriesModifiees = !activite.caloriesEstimees;
     } else {
       // ----- Ajout : valeurs par défaut -----
-      _type = widget.typeInitial ?? ActivityType.depuisCle('marche');
-      _duree = _arrondirALaMinute(
-        widget.dureeInitiale ?? const Duration(minutes: 30),
-      );
+      _type = ActivityType.depuisCle('marche');
+      _duree = const Duration(minutes: 30);
       // Par défaut, l'activité vient de se terminer (aujourd'hui).
-      _debut =
-          widget.debutInitial ?? _sansSecondes(DateTime.now()).subtract(_duree);
+      _debut = _sansSecondes(DateTime.now()).subtract(_duree);
       // S'il n'y a qu'un seul membre, on le sélectionne directement.
       _memberId = vm.membres.length == 1 ? vm.membres.first.id : null;
       _recalculerCalories();
@@ -277,7 +271,7 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
   Future<void> _enregistrer() async {
     if (!_formulaireValide) return;
 
-    final ancienne = widget.activite;
+    final ancienne = _modele;
     // Si le type n'a pas changé, on garde les valeurs des champs cachés
     // (ex. des pas comptés par le capteur pendant un match de football).
     final memeType = ancienne?.type == _type.cle;
@@ -293,12 +287,25 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
 
     final description = _descriptionCtrl.text.trim();
 
+    // Durée : si l'utilisateur n'a pas touché à la durée, on garde les
+    // valeurs exactes d'origine (fin réelle et durée active à la seconde).
+    final dureeInchangee =
+        ancienne != null &&
+        _duree == _arrondirALaMinute(ancienne.dureeEffective);
+    final fin = dureeInchangee
+        ? _debut.add(ancienne.fin.difference(ancienne.debut))
+        : _debut.add(_duree); // fin calculée = début + durée
+    final dureeActive = ancienne?.dureeActiveSecondes == null
+        ? null // activité manuelle : pas de durée active
+        : (dureeInchangee ? ancienne.dureeActiveSecondes : _duree.inSeconds);
+
     final activite = Activity(
       id: ancienne?.id,
       memberId: _memberId!,
       type: _type.cle,
       debut: _debut,
-      fin: _debut.add(_duree), // fin calculée = début + durée
+      fin: fin,
+      dureeActiveSecondes: dureeActive,
       pas: _type.aLeChamp(ChampActivite.pas)
           ? int.tryParse(_pasCtrl.text.trim()) ?? 0
           : (memeType ? ancienne!.pas : 0),
@@ -314,7 +321,8 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
       calories: _lireDecimal(_caloriesCtrl.text) ?? 0,
       caloriesEstimees: !_caloriesModifiees,
       // Nouvelle activité saisie à la main = « manuel ».
-      // En modification, on garde la source d'origine (capteur ou manuel).
+      // En modification (ou brouillon de séance), on garde la source
+      // d'origine (capteur ou manuel).
       source: ancienne?.source ?? 'manuel',
     );
 
@@ -588,6 +596,8 @@ class _ActivityFormScreenState extends State<ActivityFormScreen> {
         _Section(
           titre: 'Intensité',
           child: SegmentedButton<Intensite>(
+            // Sans la coche : « Moyenne » tient sur un écran de 360 dp.
+            showSelectedIcon: false,
             segments: [
               for (final intensite in Intensite.values)
                 ButtonSegment(value: intensite, label: Text(intensite.libelle)),

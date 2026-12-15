@@ -80,7 +80,7 @@ class ActivityViewModel extends ChangeNotifier {
         case CritereTri.date:
           comparaison = a.debut.compareTo(b.debut);
         case CritereTri.duree:
-          comparaison = a.duree.compareTo(b.duree);
+          comparaison = a.dureeEffective.compareTo(b.dureeEffective);
         case CritereTri.calories:
           comparaison = a.calories.compareTo(b.calories);
       }

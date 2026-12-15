@@ -450,7 +450,10 @@ class _CarteActivite extends StatelessWidget {
 /// Une valeur non nulle est toujours affichée (ex. pas d'une ancienne saisie).
 List<Widget> _infos(Activity activite, ActivityType type) {
   final infos = <Widget>[
-    _Info(icone: Icons.timer_outlined, texte: formaterDuree(activite.duree)),
+    _Info(
+      icone: Icons.timer_outlined,
+      texte: formaterDuree(activite.dureeEffective),
+    ),
   ];
   if (type.aLeChamp(ChampActivite.pas) || activite.pas > 0) {
     infos.add(

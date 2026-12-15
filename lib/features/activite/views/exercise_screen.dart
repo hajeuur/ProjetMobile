@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/activity_type.dart';
+import '../models/member.dart';
 import '../viewmodels/activity_viewmodel.dart';
 import 'exercise_session_screen.dart';
+import 'sensor_diagnostic_screen.dart';
 
 /// Écran Exercice : choisir l'activité d'une séance en direct.
 ///
@@ -22,7 +24,18 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Exercice')),
+      appBar: AppBar(
+        title: const Text('Exercice'),
+        actions: [
+          IconButton(
+            tooltip: 'Diagnostic des capteurs',
+            icon: const Icon(Icons.sensors),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SensorDiagnosticScreen()),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -49,10 +62,42 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 }
 
 /// Ouvre la séance en direct pour l'activité choisie.
-void demarrerSeance(BuildContext context, ActivityType type) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => ExerciseSessionScreen(type: type)));
+///
+/// Il faut savoir QUI fait la séance (poids pour les calories, taille pour
+/// la distance) : s'il y a plusieurs membres, on demande lequel.
+Future<void> demarrerSeance(BuildContext context, ActivityType type) async {
+  final navigateur = Navigator.of(context);
+  final membres = context.read<ActivityViewModel>().membres;
+
+  if (membres.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Aucun membre dans le foyer.')),
+    );
+    return;
+  }
+
+  final Member? membre = membres.length == 1
+      ? membres.first
+      : await showDialog<Member>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('Qui fait la séance ?'),
+            children: [
+              for (final m in membres)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(context).pop(m),
+                  child: Text(m.prenom),
+                ),
+            ],
+          ),
+        );
+  if (membre == null) return; // annulé
+
+  navigateur.push(
+    MaterialPageRoute(
+      builder: (_) => ExerciseSessionScreen(type: type, membre: membre),
+    ),
+  );
 }
 
 /// Vue sans recherche : récentes + grille des catégories.
@@ -83,11 +128,16 @@ class _Accueil extends StatelessWidget {
         ],
         Text('Catégories', style: texte.titleMedium),
         const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          childAspectRatio: 1.6,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
+        GridView(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            // Hauteur des cartes : 56 dp (marges + icône) + la place du texte
+            // (titre sur 2 lignes + nombre d'activités), qui grandit avec le
+            // réglage « Taille de police » du téléphone.
+            mainAxisExtent: 56 + MediaQuery.textScalerOf(context).scale(60),
+          ),
           shrinkWrap: true, // la grille est dans une ListView
           physics: const NeverScrollableScrollPhysics(),
           children: [
@@ -162,6 +212,8 @@ class _CarteCategorie extends StatelessWidget {
                 children: [
                   Text(
                     categorie.libelle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(color: couleurs.onPrimaryContainer),
                   ),

@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 ///        activity_goals.
 ///   v2 : ajout dans activities de calories_estimees, distance_km,
 ///        intensite et description.
+///   v3 : ajout dans activities de duree_active (secondes, sans les pauses).
 class DatabaseHelper {
   DatabaseHelper._();
 
@@ -19,7 +20,7 @@ class DatabaseHelper {
   static const String _databaseName = 'panier_malin.db';
 
   /// Version actuelle du schéma. À augmenter à chaque nouvelle migration.
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   Future<Database>? _database;
 
@@ -47,12 +48,14 @@ class DatabaseHelper {
         onCreate: (db, version) async {
           await creerTablesV1(db);
           await migrerVersV2(db);
+          await migrerVersV3(db);
         },
         // Mise à jour d'une base existante : on applique seulement les
         // migrations manquantes, dans l'ordre.
         onUpgrade: (db, ancienneVersion, nouvelleVersion) async {
           if (ancienneVersion < 2) await migrerVersV2(db);
-          // Plus tard : if (ancienneVersion < 3) await migrerVersV3(db);
+          if (ancienneVersion < 3) await migrerVersV3(db);
+          // Plus tard : if (ancienneVersion < 4) await migrerVersV4(db);
         },
       ),
     );
@@ -147,5 +150,12 @@ class DatabaseHelper {
     await db.execute('ALTER TABLE activities ADD COLUMN intensite TEXT');
     // Texte libre pour l'activité « autre »
     await db.execute('ALTER TABLE activities ADD COLUMN description TEXT');
+  }
+
+  /// Migration v2 → v3 : durée active d'une séance en secondes (sans les
+  /// pauses). NULL pour les activités saisies à la main et les anciennes
+  /// lignes : on utilise alors fin − début.
+  static Future<void> migrerVersV3(Database db) async {
+    await db.execute('ALTER TABLE activities ADD COLUMN duree_active INTEGER');
   }
 }

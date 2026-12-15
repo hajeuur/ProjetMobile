@@ -16,6 +16,7 @@ class Activity {
     this.distanceKm,
     this.intensite,
     this.description,
+    this.dureeActiveSecondes,
   });
 
   final int? id;
@@ -44,7 +45,21 @@ class Activity {
   /// Texte libre (activité « autre »).
   final String? description;
 
+  // ----- Colonne ajoutée en v3 -----
+
+  /// Durée active d'une séance en secondes, SANS les pauses.
+  /// null pour une activité saisie à la main (ou d'avant la v3).
+  final int? dureeActiveSecondes;
+
+  /// Durée entre le début et la fin (pauses comprises).
   Duration get duree => fin.difference(debut);
+
+  /// Durée à utiliser pour l'affichage et les calculs : la durée active si
+  /// elle est connue, sinon fin − début.
+  Duration get dureeEffective {
+    final active = dureeActiveSecondes;
+    return active == null ? duree : Duration(seconds: active);
+  }
 
   Map<String, Object?> toMap() {
     return {
@@ -61,6 +76,7 @@ class Activity {
       'distance_km': distanceKm,
       'intensite': intensite?.name,
       'description': description,
+      'duree_active': dureeActiveSecondes,
     };
   }
 
@@ -81,6 +97,7 @@ class Activity {
       distanceKm: (map['distance_km'] as num?)?.toDouble(),
       intensite: Intensite.depuisNom(map['intensite'] as String?),
       description: map['description'] as String?,
+      dureeActiveSecondes: (map['duree_active'] as num?)?.toInt(),
     );
   }
 }
