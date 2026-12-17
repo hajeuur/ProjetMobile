@@ -12,6 +12,8 @@ import 'features/activite/viewmodels/activity_viewmodel.dart';
 import 'features/activite/viewmodels/daily_report_viewmodel.dart';
 import 'features/activite/viewmodels/goal_viewmodel.dart';
 import 'features/activite/viewmodels/reglages_viewmodel.dart';
+import 'features/activite/viewmodels/statistiques_viewmodel.dart';
+import 'features/activite/viewmodels/tableau_de_bord_viewmodel.dart';
 import 'features/activite/views/home_screen.dart';
 
 void main() {
@@ -48,6 +50,13 @@ class PanierMalinApp extends StatelessWidget {
         // arrière-plan s'il est activé. lazy: false = créé DÈS le lancement
         // (sinon seulement à l'ouverture des Réglages, et le service arrêté
         // par une réinstallation ne repartait pas).
+        // Onglets « Aujourd'hui » et « Statistiques ».
+        ChangeNotifierProvider(
+          create: (_) => TableauDeBordViewModel()..charger(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => StatistiquesViewModel()..charger(),
+        ),
         ChangeNotifierProvider(
           lazy: false,
           create: (_) => ReglagesViewModel()..charger(),

@@ -121,6 +121,32 @@ class SensorService extends ChangeNotifier {
     }
   }
 
+  /// true si le téléphone a un baromètre (une mesure reçue en moins de
+  /// 3 s). false s'il n'en a pas (Galaxy A04) : jamais d'erreur.
+  static Future<bool> detecterBarometre() async {
+    final resultat = Completer<bool>();
+    StreamSubscription<BarometerEvent>? abonnement;
+    try {
+      abonnement = barometerEventStream().listen(
+        (_) {
+          if (!resultat.isCompleted) resultat.complete(true);
+        },
+        onError: (Object _) {
+          if (!resultat.isCompleted) resultat.complete(false);
+        },
+        cancelOnError: true,
+      );
+    } catch (_) {
+      return false;
+    }
+    final present = await resultat.future.timeout(
+      delaiDetection,
+      onTimeout: () => false,
+    );
+    await abonnement.cancel();
+    return present;
+  }
+
   // ---------------------------------------------------------------------------
   // Démarrer / pause / arrêter
   // ---------------------------------------------------------------------------

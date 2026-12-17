@@ -8,13 +8,20 @@ import '../viewmodels/activity_viewmodel.dart';
 import '../viewmodels/daily_report_viewmodel.dart';
 import '../viewmodels/goal_viewmodel.dart';
 import '../viewmodels/reglages_viewmodel.dart';
+import '../viewmodels/statistiques_viewmodel.dart';
+import '../viewmodels/tableau_de_bord_viewmodel.dart';
 import 'activity_list_screen.dart';
 import 'daily_report_list_screen.dart';
 import 'exercise_screen.dart';
-import 'goals_screen.dart';
+import 'statistiques_screen.dart';
+import 'tableau_de_bord_screen.dart';
 
 /// Écran principal de la Gestion 6 avec la barre de navigation du bas :
-/// Exercice, Activités, Bilans, Objectifs.
+/// Aujourd'hui, Exercice, Activités, Bilans, Statistiques.
+///
+/// 5 onglets au maximum (recommandation Material) : les Objectifs, modifiés
+/// rarement, s'ouvrent depuis « Aujourd'hui » (bouton drapeau et carte des
+/// pas), là où la progression est affichée.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -23,7 +30,13 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _onglet = 1; // on démarre sur « Activités »
+  // Numéros des onglets.
+  static const int ongletAujourdhui = 0;
+  static const int ongletExercice = 1;
+  static const int ongletBilans = 3;
+  static const int ongletStatistiques = 4;
+
+  int _onglet = ongletAujourdhui; // on démarre sur « Aujourd'hui »
 
   // Messages du service en arrière-plan (si l'application est ouverte).
   final List<StreamSubscription<Map<String, dynamic>?>> _abonnements = [];
@@ -39,23 +52,28 @@ class _HomeScreenState extends State<HomeScreen> {
     final objectifs = context.read<GoalViewModel>();
     final activites = context.read<ActivityViewModel>();
     final reglages = context.read<ReglagesViewModel>();
+    final tableau = context.read<TableauDeBordViewModel>();
     // Au retour dans l'application : on relance le suivi s'il a été arrêté
     // entre-temps, et on rafraîchit les pas.
     _cycleDeVie = AppLifecycleListener(
       onResume: () {
         reglages.verifierSuivi();
         objectifs.charger(afficherChargement: false);
+        tableau.charger(afficherChargement: false);
       },
     );
     _abonnements.addAll([
-      // Nouveaux pas : mise à jour discrète des Objectifs.
+      // Nouveaux pas : mise à jour discrète d'« Aujourd'hui » et des
+      // Objectifs.
       SuiviArrierePlan.ecouter(SuiviArrierePlan.messagePas).listen((_) {
         objectifs.charger(afficherChargement: false);
+        tableau.charger(afficherChargement: false);
       }),
       // Activité détectée automatiquement : on recharge la liste.
       SuiviArrierePlan.ecouter(SuiviArrierePlan.messageActivite).listen((_) {
         activites.charger();
         objectifs.charger(afficherChargement: false);
+        tableau.charger(afficherChargement: false);
       }),
     ]);
   }
@@ -72,17 +90,17 @@ class _HomeScreenState extends State<HomeScreen> {
   void _changerOnglet(int index) {
     setState(() => _onglet = index);
     // On recharge les données de l'onglet ouvert : elles dépendent des
-    // activités, qui ont pu changer entre-temps.
+    // activités, qui ont pu changer entre-temps. Les écrans Exercice et
+    // Activités utilisent ActivityViewModel, toujours à jour.
     switch (index) {
-      case 0:
-      case 1:
-        // Les écrans Exercice et Activités utilisent ActivityViewModel,
-        // déjà à jour après chaque ajout / modification / suppression.
-        break;
-      case 2:
+      case ongletAujourdhui:
+        context.read<TableauDeBordViewModel>().charger(
+          afficherChargement: false,
+        );
+      case ongletBilans:
         context.read<DailyReportViewModel>().charger();
-      case 3:
-        context.read<GoalViewModel>().charger();
+      case ongletStatistiques:
+        context.read<StatistiquesViewModel>().charger();
     }
   }
 
@@ -92,17 +110,25 @@ class _HomeScreenState extends State<HomeScreen> {
       // IndexedStack garde chaque onglet en mémoire (recherche, défilement…).
       body: IndexedStack(
         index: _onglet,
-        children: const [
-          ExerciseScreen(),
-          ActivityListScreen(),
-          DailyReportListScreen(),
-          GoalsScreen(),
+        children: [
+          TableauDeBordScreen(
+            onDemarrerSeance: () => _changerOnglet(ongletExercice),
+          ),
+          const ExerciseScreen(),
+          const ActivityListScreen(),
+          const DailyReportListScreen(),
+          const StatistiquesScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _onglet,
         onDestinationSelected: _changerOnglet,
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.today_outlined),
+            selectedIcon: Icon(Icons.today),
+            label: 'Aujourd’hui',
+          ),
           NavigationDestination(
             icon: Icon(Icons.timer_outlined),
             selectedIcon: Icon(Icons.timer),
@@ -119,9 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Bilans',
           ),
           NavigationDestination(
-            icon: Icon(Icons.flag_outlined),
-            selectedIcon: Icon(Icons.flag),
-            label: 'Objectifs',
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'Statistiques',
           ),
         ],
       ),

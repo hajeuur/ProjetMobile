@@ -68,6 +68,35 @@ class DailyReportRepository {
     return rows.isEmpty ? null : DailyReport.fromMap(rows.first);
   }
 
+  /// Les bilans d'un membre entre deux jours INCLUS (statistiques), du plus
+  /// ancien au plus récent.
+  Future<List<DailyReport>> getEntre(
+    int memberId,
+    DateTime premierJour,
+    DateTime dernierJour,
+  ) async {
+    final db = await _databaseHelper.database;
+    final rows = await db.query(
+      'daily_reports',
+      where: 'member_id = ? AND date >= ? AND date <= ?',
+      whereArgs: [memberId, cleDuJour(premierJour), cleDuJour(dernierJour)],
+      orderBy: 'date ASC',
+    );
+    return rows.map(DailyReport.fromMap).toList();
+  }
+
+  /// Supprime UNIQUEMENT les bilans dont la recommandation commence par
+  /// [marque] (bilans de démonstration « [démo] »). La table n'a pas de
+  /// colonne description : la marque est la première ligne du texte.
+  Future<int> supprimerMarques(String marque) async {
+    final db = await _databaseHelper.database;
+    return db.delete(
+      'daily_reports',
+      where: 'recommandation LIKE ?',
+      whereArgs: ['$marque%'],
+    );
+  }
+
   Future<int> delete(int id) async {
     final db = await _databaseHelper.database;
     return db.delete('daily_reports', where: 'id = ?', whereArgs: [id]);

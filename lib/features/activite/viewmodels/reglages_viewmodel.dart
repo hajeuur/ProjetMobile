@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/member.dart';
 import '../repositories/member_reader.dart';
+import '../services/donnees_demo.dart';
 import '../services/preferences_activite.dart';
 import '../services/suivi_arriere_plan.dart';
 
@@ -17,10 +18,18 @@ class ReglagesViewModel extends ChangeNotifier {
     this.demarrerSuivi = SuiviArrierePlan.demarrer,
     this.arreterSuivi = SuiviArrierePlan.arreter,
     this.prevenirService = SuiviArrierePlan.prevenirReglagesModifies,
+    this.demo,
   }) : _prefs = preferences ?? PreferencesActivite(),
        _memberReader = memberReader ?? MemberReader();
 
   final PreferencesActivite _prefs;
+
+  // Données de démonstration (créées seulement si on s'en sert).
+  /// Données de démo injectées (tests) ; sinon créées au premier usage.
+  final DonneesDemo? demo;
+  late final DonneesDemo _donneesDemo = demo ?? DonneesDemo();
+  bool _demoEnCours = false;
+  bool get demoEnCours => _demoEnCours;
   final MemberReader _memberReader;
 
   // Actions sur le service (remplaçables dans les tests).
@@ -115,5 +124,31 @@ class ReglagesViewModel extends ChangeNotifier {
       notifyListeners();
     }
     return ok;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Données de démonstration (soutenance)
+  // ---------------------------------------------------------------------------
+
+  /// Génère 30 jours de démo marqués « [démo] ». null en cas d'erreur.
+  Future<ResultatDemo?> genererDemo() => _surDemo(() => _donneesDemo.generer());
+
+  /// Supprime UNIQUEMENT les données marquées « [démo] ».
+  Future<ResultatDemo?> supprimerDemo() =>
+      _surDemo(() => _donneesDemo.supprimer());
+
+  Future<ResultatDemo?> _surDemo(Future<ResultatDemo> Function() action) async {
+    _demoEnCours = true;
+    _erreur = null;
+    notifyListeners();
+    try {
+      return await action();
+    } catch (e) {
+      _erreur = 'Données de démo : $e';
+      return null;
+    } finally {
+      _demoEnCours = false;
+      notifyListeners();
+    }
   }
 }
