@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/recipes/data/recipe_schema.dart';
+import '../../features/users/data/users_schema.dart';
 
 /// Base locale unique de l'application.
 ///
@@ -12,7 +13,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const fileName = 'panier_malin.db';
-  static const version = 1;
+  static const version = 6;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -31,10 +32,13 @@ class AppDatabase {
   static Future<void> _onCreate(Database db, int version) async {
     // Gestion 3 — Recettes.
     await RecipeSchema.create(db);
-    // TODO(intégration) : UserSchema.create(db), ProductSchema.create(db), ...
+    // Gestion 1 — Utilisateurs et Foyer.
+    await UsersSchema.create(db);
+    // TODO(intégration) : ProductSchema.create(db), ...
   }
 
   static Future<void> _onUpgrade(Database db, int from, int to) async {
     await RecipeSchema.upgrade(db, from, to);
+    await UsersSchema.upgrade(db, from, to);
   }
 }

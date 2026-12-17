@@ -50,3 +50,6 @@ app.*.map.json
 # Copies locales de la base SQLite
 *.db
 *.db-journal
+
+# Clés et identifiants locaux (--dart-define-from-file=env.json)
+env.json

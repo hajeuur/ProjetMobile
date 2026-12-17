@@ -1,7 +1,8 @@
 # PanierMalin
 
 Application mobile Flutter d'assistance aux courses et à la cuisine (voir le cahier des charges).
-Ce dépôt contient pour l'instant la **gestion 3 — Recettes**, utilisable seule grâce à des passerelles de démo.
+Ce dépôt contient la **gestion 3 — Recettes** et la **gestion 1 — Utilisateurs et Foyer**. La gestion 3 lit le
+profil du foyer via la passerelle fournie par la gestion 1 (`RecipesModule.createService(...)` dans `lib/main.dart`).
 
 ```
 flutter pub get
@@ -111,3 +112,27 @@ Dans l'autre sens, la gestion 6 (Activité et Santé) lit les calories consommé
 
 Base de données : `lib/core/database/app_database.dart` ouvre la base unique ; chaque gestion y ajoute
 son `XxxSchema.create(db)`.
+
+## Gestion 1 — Utilisateurs et Foyer
+
+| Exigence du cahier des charges | Où |
+|---|---|
+| Tables `users`, `household_members`, `user_settings` | `lib/features/users/data/users_schema.dart`, `user_repository.dart`, `household_repository.dart` |
+| Inscription et connexion e-mail + mot de passe | `ui/sign_up_screen.dart`, `ui/login_screen.dart`, `services/auth_service.dart`, `logic/password_hasher.dart` |
+| Déverrouillage par empreinte / reconnaissance faciale | `services/biometric_authenticator.dart`, `services/auth_service.dart` (`unlockWithBiometrics`) |
+| Connexion Google et Facebook (offline si clés absentes) | `services/social_auth_client.dart`, `services/social_auth_config.dart` |
+| Réinitialisation du mot de passe par code (EmailJS) | `ui/forgot_password_screen.dart`, `services/password_reset_email_sender.dart`, `services/emailjs_config.dart` |
+| Captcha local « PanierCaptcha » (démo hors ligne, remplace reCAPTCHA) | `logic/panier_captcha.dart`, `services/captcha_verifier.dart`, `ui/panier_captcha_widget.dart` |
+| Profil modifiable (nom, photo de profil, mot de passe) | `ui/account_screen.dart`, `ui/profile_edit_screen.dart` |
+| Foyer : membres, allergies, régimes, objectif calorique | `ui/household_screen.dart`, `ui/household_member_form_screen.dart`, `services/household_service.dart`, `logic/dietary_options.dart` |
+| Passerelle vers la gestion 3 (allergies **union**, régimes **intersection**, calories) | `services/household_service.dart`, `users_module.dart` (`createHouseholdGateway`) |
+| Admin : gérer, suspendre ou supprimer les comptes | `ui/admin_screen.dart`, `services/admin_service.dart`, `viewmodels/admin_view_model.dart` |
+| Capteurs désactivables : accéléromètre (secouer = verrouiller), gyroscope (rotation du poignet = masquer), caméra avant (photo + contrôle de visage) | `services/user_sensors.dart`, `services/user_sensor_devices.dart`, `logic/sensor_detectors.dart`, `viewmodels/user_sensor_view_model.dart`, `ui/session_lock_overlay.dart` |
+| Session restaurée au démarrage | `services/session_storage.dart`, `services/user_session.dart`, `ui/auth_gate.dart` |
+
+- **PanierCaptcha (démo locale uniquement)** : contrôle **hors ligne** basé sur les aliments du foyer (glisser-déposer ou appui accessible, limite de 30 s, pause de 30 s après 3 échecs persistée en SQLite, jeton à usage unique). **Ce mécanisme est une démo pédagogique locale et ne constitue pas une véritable protection anti-bot de production.**
+- **Réinitialisation par code EmailJS** : code aléatoire à 6 chiffres haché en SQLite, valable 10 minutes, à usage unique, avec limitation des essais et des renvois.
+- **Clés locales** : copier `env.example.json` vers `env.json` (ignoré par Git) et lancer avec `--dart-define-from-file=env.json`. Ne jamais mettre la clé privée EmailJS dans l'application (seule la clé publique `EMAILJS_PUBLIC_KEY` est utilisée côté mobile).
+
+Le détail fichier par fichier, la liste de tests manuels sur téléphone et des réponses d'examen courtes sont dans
+`docs/explication_gestion_utilisateurs.md`.
