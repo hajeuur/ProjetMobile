@@ -1,6 +1,18 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Gestion 6 : compter les pas avec le podomètre (Android 10 et plus) -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Gestion 6 (étape 5b) : suivi des pas en arrière-plan -->
+    <!-- Service de premier plan (notification permanente « compte vos pas ») -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <!-- Relancer le suivi après un redémarrage du téléphone -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Notifications (Android 13 : permission demandée à l'utilisateur) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Demander à ne pas être arrêté par l'optimisation de batterie -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <!-- Capteurs utilisés s'ils existent, mais NON obligatoires :
          l'application s'installe aussi sur les téléphones qui n'en ont pas. -->
     <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
@@ -32,6 +44,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Service de suivi des pas (flutter_background_service), de type
+             « santé » comme l'exige Android 14 pour un podomètre. -->
+        <service
+            android:name="id.flutter.flutter_background_service.BackgroundService"
+            android:foregroundServiceType="health"
+            tools:replace="android:exported"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

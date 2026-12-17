@@ -446,8 +446,9 @@ class _CarteActivite extends StatelessWidget {
   }
 }
 
-/// Choisit les informations à afficher selon le type (catalogue).
-/// Une valeur non nulle est toujours affichée (ex. pas d'une ancienne saisie).
+/// Choisit les informations à afficher sur la carte. Les valeurs nulles
+/// (« 0 pas », « 0 km », « 0 étages ») ne sont pas affichées : elles
+/// n'apportent rien (ex. séance de yoga, activité sans distance).
 List<Widget> _infos(Activity activite, ActivityType type) {
   final infos = <Widget>[
     _Info(
@@ -455,18 +456,18 @@ List<Widget> _infos(Activity activite, ActivityType type) {
       texte: formaterDuree(activite.dureeEffective),
     ),
   ];
-  if (type.aLeChamp(ChampActivite.pas) || activite.pas > 0) {
+  if (activite.pas > 0) {
     infos.add(
       _Info(icone: Icons.directions_walk, texte: '${activite.pas} pas'),
     );
   }
-  if (type.aLeChamp(ChampActivite.etages) || activite.etages > 0) {
+  if (activite.etages > 0) {
     infos.add(
       _Info(icone: Icons.stairs_outlined, texte: '${activite.etages} étages'),
     );
   }
   final km = activite.distanceKm;
-  if (km != null) {
+  if (km != null && km > 0) {
     // Natation en mètres, le reste en km.
     final texteDistance = type.aLeChamp(ChampActivite.distanceM)
         ? '${(km * 1000).round()} m'

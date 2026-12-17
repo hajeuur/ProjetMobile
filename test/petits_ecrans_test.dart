@@ -25,13 +25,17 @@ import 'package:panier_malin/features/activite/services/calories_service.dart';
 import 'package:panier_malin/features/activite/services/sensor_service.dart';
 import 'package:panier_malin/features/activite/viewmodels/activity_viewmodel.dart';
 import 'package:panier_malin/features/activite/viewmodels/goal_viewmodel.dart';
+import 'package:panier_malin/features/activite/viewmodels/reglages_viewmodel.dart';
 import 'package:panier_malin/features/activite/views/api_settings_screen.dart';
+import 'package:panier_malin/features/activite/views/reglages_screen.dart';
 import 'package:panier_malin/features/activite/views/activity_form_screen.dart';
 import 'package:panier_malin/features/activite/views/activity_list_screen.dart';
 import 'package:panier_malin/features/activite/views/exercise_screen.dart';
 import 'package:panier_malin/features/activite/views/exercise_session_screen.dart';
 import 'package:panier_malin/features/activite/views/goals_screen.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 // ----------------------------------------------------------------------------
 // Fausses données (aucune base SQLite, aucun capteur)
@@ -48,6 +52,15 @@ const membreTest = Member(
 class FauxMembres extends MemberReader {
   @override
   Future<List<Member>> getMembers() async => const [membreTest];
+}
+
+/// Deux membres : l'écran Réglages affiche « Qui porte le téléphone ? ».
+class DeuxMembres extends MemberReader {
+  @override
+  Future<List<Member>> getMembers() async => const [
+    membreTest,
+    Member(id: 2, prenom: 'Maximilien-Alexandre', poids: 80, taille: 182),
+  ];
 }
 
 class FausseActivites extends ActivityRepository {
@@ -159,6 +172,15 @@ Future<void> afficher(
     repository: FausseActivites(),
     memberReader: FauxMembres(),
   );
+  // Préférences en mémoire (pas de vrai téléphone).
+  SharedPreferencesAsyncPlatform.instance =
+      InMemorySharedPreferencesAsync.empty();
+  final reglages = ReglagesViewModel(
+    memberReader: DeuxMembres(),
+    demarrerSuivi: () async => true,
+    arreterSuivi: () async {},
+    prevenirService: () {},
+  );
   final objectifs = GoalViewModel(
     goalRepository: FauxObjectifs(),
     activityRepository: FausseActivites(),
@@ -172,6 +194,7 @@ Future<void> afficher(
         Provider<CaloriesService>.value(value: FauxCalories()),
         ChangeNotifierProvider.value(value: activites),
         ChangeNotifierProvider.value(value: objectifs),
+        ChangeNotifierProvider.value(value: reglages),
       ],
       child: MaterialApp(
         theme: ThemeData(
@@ -191,6 +214,7 @@ Future<void> afficher(
   );
   await activites.charger();
   await objectifs.charger();
+  await reglages.charger();
   await tester.pump();
 }
 
@@ -275,6 +299,21 @@ void main() {
     });
 
     testWidgets('écran Réglages $suffixe', (tester) async {
+      await afficher(tester, const ReglagesScreen(), echelleTexte: echelle);
+      await tester.pump(); // lecture des permissions
+      expect(find.text('Compter les pas en arrière-plan'), findsOneWidget);
+      expect(find.text('Qui porte le téléphone ?'), findsOneWidget);
+      // On fait défiler jusqu'en bas : aucun débordement nulle part.
+      await tester.scrollUntilVisible(
+        find.text('Clé API Ninjas et cache'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('20:00'), findsOneWidget); // heure du rappel
+      await fermer(tester);
+    });
+
+    testWidgets('écran Clé API Ninjas $suffixe', (tester) async {
       await afficher(tester, const ApiSettingsScreen(), echelleTexte: echelle);
       await tester.pump();
       expect(find.textContaining('1234'), findsOneWidget); // clé masquée

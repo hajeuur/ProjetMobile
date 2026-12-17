@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
 
 import '../services/sensor_calculs.dart';
 import '../services/sensor_service.dart';
+import '../viewmodels/reglages_viewmodel.dart';
 
 /// Diagnostic des capteurs : pour chaque capteur, disponible ou non, et sa
 /// valeur en direct. Utile pour savoir ce que le téléphone sait mesurer.
@@ -14,7 +16,11 @@ class SensorDiagnosticScreen extends StatefulWidget {
 }
 
 class _SensorDiagnosticScreenState extends State<SensorDiagnosticScreen> {
-  SensorService _capteurs = SensorService();
+  // Les capteurs désactivés dans les Réglages ne sont pas écoutés.
+  late SensorService _capteurs = _nouveauxCapteurs();
+
+  SensorService _nouveauxCapteurs() =>
+      SensorService(reglages: context.read<ReglagesViewModel>().reglages);
   PermissionStatus? _permission;
 
   @override
@@ -50,7 +56,7 @@ class _SensorDiagnosticScreenState extends State<SensorDiagnosticScreen> {
   void _relancer() {
     setState(() {
       _capteurs.dispose();
-      _capteurs = SensorService()..demarrer();
+      _capteurs = _nouveauxCapteurs()..demarrer();
     });
   }
 
@@ -89,6 +95,8 @@ class _SensorDiagnosticScreenState extends State<SensorDiagnosticScreen> {
                   if (c.etatPodometre == EtatCapteur.recherche)
                     'En attente : certains téléphones n’envoient la première '
                         'valeur qu’après quelques pas.',
+                  if (c.etatPodometre == EtatCapteur.desactive)
+                    'Les pas sont comptés avec l’accéléromètre.',
                   if (c.etatPodometre == EtatCapteur.indisponible)
                     'Pas de podomètre (ou autorisation refusée) : les pas '
                         'sont comptés avec l’accéléromètre.',
@@ -204,6 +212,7 @@ class _CarteCapteur extends StatelessWidget {
       EtatCapteur.disponible => (couleurs.primary, Icons.check_circle),
       EtatCapteur.indisponible => (couleurs.error, Icons.cancel),
       EtatCapteur.recherche => (couleurs.outline, Icons.hourglass_empty),
+      EtatCapteur.desactive => (couleurs.outline, Icons.block),
     };
 
     return Card(

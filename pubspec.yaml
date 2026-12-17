@@ -46,6 +46,10 @@ dependencies:
   wakelock_plus: ^1.8.2
   http: ^1.7.0
   flutter_secure_storage: ^11.2.0
+  flutter_background_service: ^5.1.0
+  # Version 22 : la 23 exige le SDK Android 37 (comme permission_handler 13)
+  flutter_local_notifications: ^22.0.0
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +62,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   sqflite_common_ffi: ^2.4.7
+  shared_preferences_platform_interface: ^2.4.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

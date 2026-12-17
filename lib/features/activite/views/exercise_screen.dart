@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/activity_type.dart';
 import '../models/member.dart';
 import '../viewmodels/activity_viewmodel.dart';
-import 'api_settings_screen.dart';
 import 'exercise_session_screen.dart';
+import 'reglages_screen.dart';
 import 'sensor_diagnostic_screen.dart';
 
 /// Écran Exercice : choisir l'activité d'une séance en direct.
@@ -31,9 +31,9 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           IconButton(
             tooltip: 'Réglages',
             icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ApiSettingsScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ReglagesScreen())),
           ),
           IconButton(
             tooltip: 'Diagnostic des capteurs',

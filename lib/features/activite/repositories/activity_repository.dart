@@ -43,6 +43,27 @@ class ActivityRepository {
     return rows.map(Activity.fromMap).toList();
   }
 
+  /// true si le membre a déjà une activité qui CHEVAUCHE [debut, fin]
+  /// (anti-doublon pour la détection automatique).
+  ///
+  /// Deux périodes se chevauchent si chacune commence avant la fin de
+  /// l'autre.
+  Future<bool> existeChevauchement(
+    int memberId,
+    DateTime debut,
+    DateTime fin,
+  ) async {
+    final db = await _databaseHelper.database;
+    final rows = await db.query(
+      'activities',
+      columns: ['id'],
+      where: 'member_id = ? AND debut < ? AND fin > ?',
+      whereArgs: [memberId, fin.toIso8601String(), debut.toIso8601String()],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
+
   Future<int> update(Activity activity) async {
     final id = activity.id;
     if (id == null) {

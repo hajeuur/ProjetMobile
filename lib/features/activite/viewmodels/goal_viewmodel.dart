@@ -5,6 +5,8 @@ import '../models/member.dart';
 import '../repositories/activity_goal_repository.dart';
 import '../repositories/activity_repository.dart';
 import '../repositories/member_reader.dart';
+import '../services/compteur_pas_journalier.dart';
+import '../services/preferences_activite.dart';
 
 /// Progression du jour d'un membre (calculée à partir des activités du jour).
 class ProgressionDuJour {
@@ -19,13 +21,18 @@ class GoalViewModel extends ChangeNotifier {
     ActivityGoalRepository? goalRepository,
     ActivityRepository? activityRepository,
     MemberReader? memberReader,
+    PasPassifsSource? pasPassifs,
   }) : _objectifsRepo = goalRepository ?? ActivityGoalRepository(),
        _activitesRepo = activityRepository ?? ActivityRepository(),
-       _memberReader = memberReader ?? MemberReader();
+       _memberReader = memberReader ?? MemberReader(),
+       _pasPassifs = pasPassifs ?? PreferencesActivite();
 
   final ActivityGoalRepository _objectifsRepo;
   final ActivityRepository _activitesRepo;
   final MemberReader _memberReader;
+
+  /// Pas comptés en arrière-plan par le podomètre (toute la journée).
+  final PasPassifsSource _pasPassifs;
 
   List<Member> _membres = [];
   final Map<int, ActivityGoal> _objectifs = {};
@@ -45,10 +52,13 @@ class GoalViewModel extends ChangeNotifier {
       _progressions[memberId] ?? const ProgressionDuJour();
 
   /// Charge les membres, leurs objectifs et leurs activités d'aujourd'hui.
-  Future<void> charger() async {
-    _isLoading = true;
+  ///
+  /// [afficherChargement] = false pour une mise à jour discrète (nouveaux
+  /// pas envoyés par le service en arrière-plan) : pas de rond de chargement.
+  Future<void> charger({bool afficherChargement = true}) async {
+    _isLoading = afficherChargement;
     _errorMessage = null;
-    notifyListeners();
+    if (afficherChargement) notifyListeners();
     try {
       _membres = await _memberReader.getMembers();
       _objectifs.clear();
@@ -57,8 +67,14 @@ class GoalViewModel extends ChangeNotifier {
       for (final membre in _membres) {
         _objectifs[membre.id] = await _objectifsRepo.getOuDefaut(membre.id);
         final activites = await _activitesRepo.getForDay(membre.id, aujourdhui);
+        // Pas = max(pas passifs du jour, somme des pas des activités) :
+        // les pas passifs comprennent déjà ceux des activités, on ne
+        // compte donc jamais deux fois.
         _progressions[membre.id] = ProgressionDuJour(
-          pas: activites.fold(0, (total, a) => total + a.pas),
+          pas: pasEffectifs(
+            pasPassifs: await _pasPassifs.pasPassifs(membre.id, aujourdhui),
+            pasActivites: activites.fold(0, (total, a) => total + a.pas),
+          ),
           etages: activites.fold(0, (total, a) => total + a.etages),
         );
       }
