@@ -157,8 +157,10 @@ void main() {
     await tester.tap(find.text('Budget').last);
     await settle();
     await tester.pumpAndSettle();
-    expect(find.text('Dépenses par mois'), findsOneWidget);
     expect(find.text('sur 140,000 DT'), findsOneWidget);
+    // L'écran Budget s'est allongé (carte du Conseiller) : le graphique est plus bas.
+    await tester.scrollUntilVisible(find.text('Dépenses par mois'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Dépenses par mois'), findsOneWidget);
 
     await tester.tap(find.text('Prix').last);
     await settle();

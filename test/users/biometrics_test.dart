@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/dashboard.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:panier_malin/core/database/app_database.dart';
 import 'package:panier_malin/features/recipes/data/demo_recipes.dart';
@@ -363,7 +364,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Claire Dupont'), findsOneWidget);
-      expect(find.text('Chakchouka'), findsOneWidget);
+      expect(dashboard, findsOneWidget); // intégration : l'accueil connecté est le tableau de bord
     });
 
     testWidgets('opt-in refusé dans Mon compte si aucun capteur puis désactivation',

@@ -4,14 +4,16 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'core/database/app_database.dart';
+import 'core/integration/user_data.dart';
 import 'core/ui/app_home_screen.dart';
-import 'features/recipes/data/demo_recipes.dart';
+import 'core/ui/app_theme.dart';
 import 'features/recipes/integration/demo_gateways.dart';
 import 'features/recipes/recipes_module.dart';
+import 'features/recipes/services/chef_ai.dart';
 import 'features/recipes/services/recipe_service.dart';
-import 'features/shopping/data/demo_shopping.dart';
 import 'features/shopping/integration/demo_gateways.dart' as shop_demo;
 import 'features/shopping/integration/recipes_bridge.dart';
+import 'features/shopping/integration/users_bridge.dart';
 import 'features/shopping/services/product_scan_service.dart';
 import 'features/shopping/services/shopping_devices.dart';
 import 'features/shopping/services/shopping_service.dart';
@@ -48,16 +50,15 @@ Future<void> main() async {
   );
   final household = UsersModule.createHouseholdGateway(householdService);
 
-  // Gestion 5 — Courses et Budget.
-  // TODO(intégration) : remplacer les passerelles de démo par les services
-  // des gestions 1 (utilisateur), 2 (produits/stock) et 4 (magasins).
+  // Gestion 5 — Courses et Budget : l'utilisateur connecté vient de la gestion 1.
+  // TODO(intégration) : remplacer les passerelles de démo des gestions
+  // 2 (produits/stock) et 4 (magasins).
   final shopping = ShoppingModule.createService(
     db: db,
-    users: shop_demo.DemoUserGateway(),
+    users: SessionUserGateway(userSession),
     products: shop_demo.DemoProductGateway(),
     stores: shop_demo.DemoStoreGateway(),
   );
-  await seedDemoShoppingIfEmpty(shopping.repository, shopping.userId, DateTime.now());
 
   // Gestion 3 — Recettes : foyer réel (gestion 1), ingrédients manquants dans
   // la vraie liste de courses (gestion 5).
@@ -68,8 +69,10 @@ Future<void> main() async {
     household: household,
     shopping: RecipesShoppingBridge(shopping),
   );
-  await seedDemoRecipesIfEmpty(service.repository, household.currentUserId);
-  await seedDemoMealHistory(service.repository, household.currentUserId, DateTime.now());
+
+  // Données de démonstration du compte en cours (une fois par compte) ; un
+  // compte qui se connecte plus tard reçoit les siennes (HomeShell).
+  await seedDemoDataFor(recipes: service, shopping: shopping, userId: userSession.currentUserId, now: DateTime.now());
 
   runApp(
     PanierMalinApp(
@@ -133,11 +136,17 @@ class PanierMalinApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF2E7D32);
     final shop = shopping;
     return MultiProvider(
       providers: [
-        ...RecipesModule.providers(service),
+        ...RecipesModule.providers(
+          service,
+          // Une seule configuration Ollama pour le Chef IA (gestion 3) et le
+          // Conseiller Malin (gestion 5) : mêmes clés, rangées par la gestion 5.
+          chefSettings: shop == null
+              ? null
+              : ChefAiSettingsStore.shared(read: shop.repository.setting, write: shop.repository.setSetting),
+        ),
         if (shop != null)
           ...ShoppingModule.providers(
             shop,
@@ -161,11 +170,8 @@ class PanierMalinApp extends StatelessWidget {
         locale: const Locale('fr', 'FR'),
         supportedLocales: const [Locale('fr', 'FR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed), useMaterial3: true),
-        darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
         themeMode: ThemeMode.system,
         // Bannière d'alerte de budget (gestion 5) au-dessus de tous les écrans.
         builder: shop == null

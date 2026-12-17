@@ -11,14 +11,18 @@ import 'shopping_lists_screen.dart';
 
 /// Accueil de la gestion 5 : listes, tickets, budget, alertes de prix.
 class ShoppingHomeScreen extends StatefulWidget {
-  const ShoppingHomeScreen({super.key});
+  const ShoppingHomeScreen({super.key, this.initialTab = 0});
+
+  /// Onglet ouvert au départ (0 Listes, 1 Tickets, 2 Budget, 3 Prix) : le
+  /// tableau de bord ouvre directement le Budget.
+  final int initialTab;
 
   @override
   State<ShoppingHomeScreen> createState() => _ShoppingHomeScreenState();
 }
 
 class _ShoppingHomeScreenState extends State<ShoppingHomeScreen> {
-  int _tab = 0;
+  late int _tab = widget.initialTab;
 
   void _select(int i) {
     setState(() => _tab = i);

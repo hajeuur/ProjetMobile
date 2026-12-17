@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/dashboard.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:panier_malin/core/database/app_database.dart';
 import 'package:panier_malin/features/recipes/data/demo_recipes.dart';
@@ -468,7 +469,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Salma Ben Ali'), findsOneWidget);
-      expect(find.text('Chakchouka'), findsOneWidget);
+      expect(dashboard, findsOneWidget); // intégration : l'accueil connecté est le tableau de bord
 
       await tester.tap(find.text('Mon compte'));
       await tester.pumpAndSettle();
@@ -590,7 +591,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Omar'), findsOneWidget);
-      expect(find.text('Chakchouka'), findsOneWidget);
+      expect(dashboard, findsOneWidget); // intégration : l'accueil connecté est le tableau de bord
     });
   });
 }

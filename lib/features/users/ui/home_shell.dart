@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../recipes/ui/recipes_home_screen.dart';
+import '../../../core/integration/user_data.dart';
+import '../../../core/ui/app_home_screen.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/household_view_model.dart';
 import '../viewmodels/user_sensor_view_model.dart';
@@ -58,8 +59,10 @@ class _HomeShellState extends State<HomeShell> {
         try {
           context.read<HouseholdViewModel>().load();
         } catch (_) {}
+        // Intégration : données de démo du compte (une fois) puis rechargement
+        // des gestions Recettes et Courses pour cet utilisateur.
         if (hadPrevious || userId != 1) {
-          refreshRecipesContext(context);
+          onUserChanged(context, userId);
         }
       });
     }
@@ -79,7 +82,8 @@ class _HomeShellState extends State<HomeShell> {
       revAfter = context.read<HouseholdViewModel>().revision;
     } catch (_) {}
     if (revBefore != revAfter) {
-      refreshRecipesContext(context);
+      // Intégration : le foyer a changé (allergies, objectif…) → toutes les gestions.
+      reloadAllGestions(context);
     }
   }
 
@@ -157,7 +161,8 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
             const Divider(height: 1),
-            const Expanded(child: RecipesHomeScreen()),
+            // Intégration : tableau de bord commun (une entrée par gestion).
+            const Expanded(child: AppHomeScreen()),
           ],
         ),
         if (_locked)

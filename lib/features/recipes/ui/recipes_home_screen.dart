@@ -10,14 +10,18 @@ import 'week_plan_screen.dart';
 
 /// Accueil de la gestion 3 : recettes, planning de la semaine, statistiques.
 class RecipesHomeScreen extends StatefulWidget {
-  const RecipesHomeScreen({super.key});
+  const RecipesHomeScreen({super.key, this.initialTab = 0});
+
+  /// Onglet ouvert au départ (0 Recettes, 1 Planning, 2 Stats) : le tableau de
+  /// bord ouvre directement le Planning.
+  final int initialTab;
 
   @override
   State<RecipesHomeScreen> createState() => _RecipesHomeScreenState();
 }
 
 class _RecipesHomeScreenState extends State<RecipesHomeScreen> {
-  int _tab = 0;
+  late int _tab = widget.initialTab;
 
   void _select(int i) {
     setState(() => _tab = i);

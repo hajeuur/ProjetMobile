@@ -42,15 +42,26 @@ class ChefAiSettings {
       );
 }
 
-/// Enregistre les réglages dans la table `recipe_settings` (préfixe « ai. »).
+/// Enregistre les réglages (clés « ai.enabled », « ai.baseUrl », « ai.model »).
+///
+/// Par défaut dans la table `recipe_settings`. Dans l'application intégrée,
+/// [ChefAiSettingsStore.shared] lit et écrit au même endroit que le Conseiller
+/// Malin de la gestion 5 (mêmes clés, mêmes valeurs) : Ollama ne se règle
+/// qu'une fois pour les deux IA.
 class ChefAiSettingsStore {
-  ChefAiSettingsStore(this.repo);
-  final RecipeRepository repo;
+  ChefAiSettingsStore(RecipeRepository repo)
+      : _read = repo.getSetting,
+        _write = repo.setSetting;
+
+  ChefAiSettingsStore.shared({required this._read, required this._write});
+
+  final Future<String?> Function(String key) _read;
+  final Future<void> Function(String key, String value) _write;
 
   Future<ChefAiSettings> load() async {
-    final enabled = await repo.getSetting('ai.enabled');
-    final url = await repo.getSetting('ai.baseUrl');
-    final model = await repo.getSetting('ai.model');
+    final enabled = await _read('ai.enabled');
+    final url = await _read('ai.baseUrl');
+    final model = await _read('ai.model');
     return ChefAiSettings(
       enabled: enabled == null ? true : enabled == '1',
       baseUrl: (url == null || url.trim().isEmpty) ? null : url.trim(),
@@ -59,9 +70,9 @@ class ChefAiSettingsStore {
   }
 
   Future<void> save(ChefAiSettings s) async {
-    await repo.setSetting('ai.enabled', s.enabled ? '1' : '0');
-    await repo.setSetting('ai.baseUrl', s.baseUrl.trim());
-    await repo.setSetting('ai.model', s.model.trim());
+    await _write('ai.enabled', s.enabled ? '1' : '0');
+    await _write('ai.baseUrl', s.baseUrl.trim());
+    await _write('ai.model', s.model.trim());
   }
 }
 

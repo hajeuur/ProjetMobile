@@ -295,14 +295,21 @@ List<Recipe> moreDemoRecipes(int userId) {
 /// Version des données de démo : à augmenter quand on ajoute des recettes de
 /// démo, pour que les bases déjà créées les reçoivent aussi.
 const _demoSeedVersion = 2;
-const _demoSeedKey = 'demo.seed_version';
+
+/// Un repère par utilisateur : chaque compte reçoit ses recettes de démo
+/// (les données sont séparées par utilisateur). L'ancien repère global
+/// (avant l'intégration de la gestion 1) valait pour l'utilisateur 1.
+String _demoSeedKey(int userId) => 'demo.seed_version.$userId';
+const _legacySeedKey = 'demo.seed_version';
 
 /// Insère les recettes de démo manquantes (comparaison par titre).
 /// Au premier lancement : toutes les recettes de démo. Après une mise à jour des
 /// données de démo : seulement les nouvelles. Une recette de démo supprimée par
 /// l'utilisateur n'est pas recréée tant que la version ne change pas.
 Future<void> seedDemoRecipesIfEmpty(RecipeRepository repo, int userId) async {
-  final stored = int.tryParse(await repo.getSetting(_demoSeedKey) ?? '');
+  final stored = int.tryParse(
+    await repo.getSetting(_demoSeedKey(userId)) ?? (userId == 1 ? await repo.getSetting(_legacySeedKey) : null) ?? '',
+  );
   // Bases créées avant le numéro de version : elles ont déjà la version 1.
   final version = stored ?? (await repo.countRecipes(userId) > 0 ? 1 : 0);
   if (version >= _demoSeedVersion) return;
@@ -313,7 +320,7 @@ Future<void> seedDemoRecipesIfEmpty(RecipeRepository repo, int userId) async {
   for (final r in toInsert) {
     if (!existing.contains(r.title)) await repo.insertRecipe(r);
   }
-  await repo.setSetting(_demoSeedKey, '$_demoSeedVersion');
+  await repo.setSetting(_demoSeedKey(userId), '$_demoSeedVersion');
 }
 
 /// Historique de repas cuisinés sur les 3 semaines passées et jusqu'à hier,
@@ -321,8 +328,10 @@ Future<void> seedDemoRecipesIfEmpty(RecipeRepository repo, int userId) async {
 /// libres et ne retire rien du stock (ce sont des repas « passés »).
 /// Ne s'exécute qu'une fois.
 Future<int> seedDemoMealHistory(RecipeRepository repo, int userId, DateTime today) async {
-  const key = 'demo.history_seeded';
+  final key = 'demo.history_seeded.$userId';
   if (await repo.getSetting(key) != null) return 0;
+  // Ancien repère global (avant l'intégration de la gestion 1) : utilisateur 1.
+  if (userId == 1 && await repo.getSetting('demo.history_seeded') != null) return 0;
 
   final recipes = (await repo.listRecipes(userId)).where((r) => r.id != null && r.title != 'Poulet sauce cacahuète').toList();
   bool isBreakfast(Recipe r) => r.category == 'Breakfast';

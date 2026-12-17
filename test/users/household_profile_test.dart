@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../helpers/dashboard.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -402,7 +403,8 @@ void main() {
       expect(find.text('Léo'), findsOneWidget);
       expect(find.text('Allergies (union)'), findsOneWidget);
 
-      // Retourne à l'accueil Recettes : le filtre foyer masque Poulet sauce cacahuète.
+      // Retourne à l'accueil (tableau de bord), puis ouvre la gestion Recettes :
+      // le filtre foyer masque Poulet sauce cacahuète.
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
@@ -410,6 +412,8 @@ void main() {
         await pumpUntilSettled(tester);
       });
       await tester.pumpAndSettle();
+      expect(dashboard, findsOneWidget);
+      await openGestion(tester, 'Recettes');
 
       expect(find.textContaining('1 masquées'), findsOneWidget);
       expect(find.text('Poulet sauce cacahuète'), findsNothing);

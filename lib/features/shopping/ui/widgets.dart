@@ -6,6 +6,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../logic/budget_forecast.dart';
 import '../models/shopping_list.dart';
 
+// Indicateurs chiffrés et états vides : partagés par toutes les gestions.
+export '../../../core/ui/app_widgets.dart' show EmptyState, StatTile;
+
 void showSnack(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -140,31 +143,6 @@ Color budgetColor(BuildContext context, BudgetLevel level, {bool forecast = fals
       BudgetLevel.none => Theme.of(context).colorScheme.outline,
     };
 
-class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
-  final IconData icon;
-  final String title;
-  final String? message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 56, color: Theme.of(context).colorScheme.outline),
-            const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
-            if (message != null) ...[
-              const SizedBox(height: 6),
-              Text(message!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
-            ],
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ]),
-        ),
-      );
-}
-
 /// Photo du ticket (fichier local) ou icône.
 class ReceiptPhoto extends StatelessWidget {
   const ReceiptPhoto(this.path, {super.key, this.height = 180});
@@ -191,31 +169,6 @@ class ReceiptPhoto extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Indicateur chiffré (« Panier moyen 32,500 DT »).
-class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value, this.icon, this.color});
-  final String label;
-  final String value;
-  final IconData? icon;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              if (icon != null) Icon(icon, size: 16, color: color ?? Theme.of(context).colorScheme.primary),
-              if (icon != null) const SizedBox(width: 6),
-              Expanded(child: Text(label, style: Theme.of(context).textTheme.labelMedium)),
-            ]),
-            const SizedBox(height: 6),
-            Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: color)),
-          ]),
-        ),
-      );
 }
 
 /// Pastille d'un magasin : icône selon son type (gestion 4) et couleur stable

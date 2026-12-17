@@ -35,13 +35,21 @@ class RecipesModule {
       );
 
   /// [chefAi] : moteur d'IA du Chef (par défaut Ollama en local).
-  static List<SingleChildWidget> providers(RecipeService service, {CookingDevices? devices, ChefAi? chefAi}) => [
+  /// [chefSettings] : où ranger les réglages d'Ollama (par défaut les tables de
+  /// la gestion 3 ; partagés avec la gestion 5 dans l'application intégrée).
+  static List<SingleChildWidget> providers(
+    RecipeService service, {
+    CookingDevices? devices,
+    ChefAi? chefAi,
+    ChefAiSettingsStore? chefSettings,
+  }) =>
+      [
         Provider<RecipeService>.value(value: service),
         Provider<CookingDevices>(create: (_) => devices ?? CookingDevices.device()),
         Provider<ChefAssistant>(
           create: (_) => ChefAssistant(
             service: service,
-            ai: chefAi ?? OllamaChefAi(ChefAiSettingsStore(service.repository)),
+            ai: chefAi ?? OllamaChefAi(chefSettings ?? ChefAiSettingsStore(service.repository)),
           ),
         ),
         ChangeNotifierProvider(create: (_) => RecipeListViewModel(service)..load()),
