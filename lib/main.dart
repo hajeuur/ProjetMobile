@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -5,12 +7,18 @@ import 'package:provider/provider.dart';
 import 'features/activite/services/api_key_store.dart';
 import 'features/activite/services/calories_api_service.dart';
 import 'features/activite/services/calories_service.dart';
+import 'features/activite/services/suivi_arriere_plan.dart';
 import 'features/activite/viewmodels/activity_viewmodel.dart';
 import 'features/activite/viewmodels/daily_report_viewmodel.dart';
 import 'features/activite/viewmodels/goal_viewmodel.dart';
+import 'features/activite/viewmodels/reglages_viewmodel.dart';
 import 'features/activite/views/home_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Service de suivi des pas en arrière-plan (Android) : configuré ici,
+  // démarré seulement s'il est activé dans les Réglages.
+  unawaited(SuiviArrierePlan.configurer());
   runApp(const PanierMalinApp());
 }
 
@@ -36,6 +44,14 @@ class PanierMalinApp extends StatelessWidget {
           create: (_) => DailyReportViewModel()..charger(),
         ),
         ChangeNotifierProvider(create: (_) => GoalViewModel()..charger()),
+        // Réglages (capteurs, notifications, suivi) : relance le suivi en
+        // arrière-plan s'il est activé. lazy: false = créé DÈS le lancement
+        // (sinon seulement à l'ouverture des Réglages, et le service arrêté
+        // par une réinstallation ne repartait pas).
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (_) => ReglagesViewModel()..charger(),
+        ),
       ],
       child: MaterialApp(
         title: 'PanierMalin',

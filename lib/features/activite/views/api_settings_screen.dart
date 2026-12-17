@@ -5,7 +5,7 @@ import '../services/api_key_store.dart';
 import '../services/calories_service.dart';
 import '../viewmodels/api_settings_viewmodel.dart';
 
-/// Écran Réglages : clé de l'API Ninjas (saisir, tester, effacer) et cache.
+/// Écran « Clé API Ninjas » (ouvert depuis Réglages) : clé de l'API Ninjas (saisir, tester, effacer) et cache.
 class ApiSettingsScreen extends StatefulWidget {
   const ApiSettingsScreen({super.key});
 
@@ -73,7 +73,7 @@ class _ApiSettingsScreenState extends State<ApiSettingsScreen> {
     final couleurs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Réglages')),
+      appBar: AppBar(title: const Text('Clé API Ninjas')),
       body: ListenableBuilder(
         listenable: _vm,
         builder: (context, _) => ListView(

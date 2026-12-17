@@ -6,13 +6,15 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 import '../models/activity_type.dart';
+import 'preferences_activite.dart';
 import 'sensor_calculs.dart';
 
 /// État d'un capteur.
 enum EtatCapteur {
   recherche('Recherche…'),
   disponible('Disponible'),
-  indisponible('Non disponible');
+  indisponible('Non disponible'),
+  desactive('Désactivé dans les Réglages');
 
   const EtatCapteur(this.libelle);
   final String libelle;
@@ -31,6 +33,11 @@ enum EtatCapteur {
 /// l'accéléromètre ; dès que le podomètre envoie une valeur, il prend le
 /// relais (sans perdre les pas déjà comptés).
 class SensorService extends ChangeNotifier {
+  /// [reglages] : un capteur désactivé dans les Réglages n'est pas écouté.
+  SensorService({this.reglages = const ReglagesActivite()});
+
+  final ReglagesActivite reglages;
+
   /// Délai sans mesure au-delà duquel un capteur est déclaré absent.
   static const Duration delaiDetection = Duration(seconds: 3);
 
@@ -121,9 +128,22 @@ class SensorService extends ChangeNotifier {
   void demarrer() {
     if (_demarre) return;
     _demarre = true;
-    _ecouterPodometre();
-    _ecouterAccelerometre();
-    _ecouterBarometre();
+    // Un capteur désactivé dans les Réglages n'est jamais écouté.
+    if (reglages.podometre) {
+      _ecouterPodometre();
+    } else {
+      etatPodometre = EtatCapteur.desactive;
+    }
+    if (reglages.accelerometre) {
+      _ecouterAccelerometre();
+    } else {
+      etatAccelerometre = EtatCapteur.desactive;
+    }
+    if (reglages.barometre) {
+      _ecouterBarometre();
+    } else {
+      etatBarometre = EtatCapteur.desactive;
+    }
   }
 
   void pause() {

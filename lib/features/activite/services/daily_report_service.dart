@@ -4,8 +4,10 @@ import '../repositories/activity_goal_repository.dart';
 import '../repositories/activity_repository.dart';
 import '../repositories/daily_report_repository.dart';
 import '../repositories/member_reader.dart';
+import 'compteur_pas_journalier.dart';
 import 'consumed_calories_source.dart';
 import 'energy_calculator.dart';
+import 'preferences_activite.dart';
 
 /// Erreur affichée quand le profil d'un membre ne permet pas le calcul.
 class ProfilIncompletException implements Exception {
@@ -29,15 +31,20 @@ class DailyReportService {
     MemberReader? memberReader,
     ActivityGoalRepository? goalRepository,
     DailyReportRepository? reportRepository,
+    PasPassifsSource? pasPassifs,
   }) : _activites = activityRepository ?? ActivityRepository(),
        _membres = memberReader ?? MemberReader(),
        _objectifs = goalRepository ?? ActivityGoalRepository(),
-       _bilans = reportRepository ?? DailyReportRepository();
+       _bilans = reportRepository ?? DailyReportRepository(),
+       _pasPassifs = pasPassifs ?? PreferencesActivite();
 
   final ActivityRepository _activites;
   final MemberReader _membres;
   final ActivityGoalRepository _objectifs;
   final DailyReportRepository _bilans;
+
+  /// Pas comptés en arrière-plan par le podomètre (toute la journée).
+  final PasPassifsSource _pasPassifs;
 
   /// BMR d'un membre à une date. Lève [ProfilIncompletException] s'il manque
   /// le poids, la taille, la date de naissance ou le sexe.
@@ -77,7 +84,12 @@ class DailyReportService {
 
     // 2. Activités du jour
     final activitesDuJour = await _activites.getForDay(memberId, jour);
-    final pas = activitesDuJour.fold<int>(0, (total, a) => total + a.pas);
+    // Pas = max(pas passifs, somme des pas des activités) : jamais compté
+    // deux fois (les pas passifs comprennent déjà ceux des activités).
+    final pas = pasEffectifs(
+      pasPassifs: await _pasPassifs.pasPassifs(memberId, jour),
+      pasActivites: activitesDuJour.fold<int>(0, (total, a) => total + a.pas),
+    );
     final etages = activitesDuJour.fold<int>(0, (total, a) => total + a.etages);
 
     // Pas des 2 jours précédents (pour la règle « 3 jours sous 4 000 pas »).
@@ -131,11 +143,16 @@ class DailyReportService {
   }
 
   /// Pas d'un jour passé, ou null si ce jour n'a AUCUNE donnée
-  /// (ni activité, ni bilan) : il ne compte alors pas dans la règle des 3 jours.
+  /// (ni activité, ni pas passifs, ni bilan) : il ne compte alors pas dans
+  /// la règle des 3 jours.
   Future<int?> _pasDuJour(int memberId, DateTime jour) async {
     final activites = await _activites.getForDay(memberId, jour);
-    if (activites.isNotEmpty) {
-      return activites.fold<int>(0, (total, a) => total + a.pas);
+    final passifs = await _pasPassifs.pasPassifs(memberId, jour);
+    if (activites.isNotEmpty || passifs != null) {
+      return pasEffectifs(
+        pasPassifs: passifs,
+        pasActivites: activites.fold<int>(0, (total, a) => total + a.pas),
+      );
     }
     final bilan = await _bilans.getByMemberAndDate(memberId, jour);
     return bilan?.pas; // null s'il n'y a pas de bilan non plus

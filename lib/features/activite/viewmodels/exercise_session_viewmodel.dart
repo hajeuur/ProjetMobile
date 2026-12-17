@@ -7,6 +7,7 @@ import '../models/activity_type.dart';
 import '../models/member.dart';
 import '../services/calories_estimator.dart';
 import '../services/calories_service.dart';
+import '../services/preferences_activite.dart';
 import '../services/sensor_calculs.dart';
 import '../services/sensor_service.dart';
 
@@ -29,7 +30,9 @@ class ExerciseSessionViewModel extends ChangeNotifier {
     required this.membre,
     required this.caloriesService,
     SensorService? capteurs,
-  }) : capteurs = capteurs ?? SensorService() {
+    Future<void> Function(bool enCours)? signalerSeance,
+  }) : capteurs = capteurs ?? SensorService(),
+       _signalerSeance = signalerSeance ?? _signalerSeanceAuService {
     // Quand les capteurs changent, l'écran doit se redessiner.
     this.capteurs.addListener(notifyListeners);
   }
@@ -38,6 +41,18 @@ class ExerciseSessionViewModel extends ChangeNotifier {
   final Member membre;
   final SensorService capteurs;
   final CaloriesService caloriesService;
+
+  /// Prévient le service en arrière-plan qu'une séance est en cours : il
+  /// ne détecte alors aucune marche ou course (pas de doublon).
+  final Future<void> Function(bool enCours) _signalerSeance;
+
+  static Future<void> _signalerSeanceAuService(bool enCours) async {
+    try {
+      await PreferencesActivite().signalerSeance(enCours: enCours);
+    } catch (_) {
+      // Préférences indisponibles (tests) : sans importance.
+    }
+  }
 
   /// Taux de calories du résumé (cache → API → MET), null pendant la
   /// recherche ou pendant la séance.
@@ -170,6 +185,7 @@ class ExerciseSessionViewModel extends ChangeNotifier {
     debut = DateTime.now();
     _chrono.start();
     capteurs.demarrer();
+    _signalerSeance(true);
     _minuteur = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_chrono.isRunning) {
         // Une seconde de plus à l'intensité actuelle.
@@ -267,6 +283,9 @@ class ExerciseSessionViewModel extends ChangeNotifier {
   void dispose() {
     if (_libere) return;
     _libere = true;
+    // Fin de la séance seulement à la fermeture de l'écran : l'activité est
+    // enregistrée depuis le résumé, la détection reste coupée jusque-là.
+    if (debut != null) _signalerSeance(false);
     _minuteurCompteARebours?.cancel();
     _minuteur?.cancel();
     capteurs.removeListener(notifyListeners);

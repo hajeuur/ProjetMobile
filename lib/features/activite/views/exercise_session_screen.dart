@@ -10,6 +10,7 @@ import '../services/sensor_calculs.dart';
 import '../services/sensor_service.dart';
 import '../viewmodels/activity_viewmodel.dart';
 import '../viewmodels/exercise_session_viewmodel.dart';
+import '../viewmodels/reglages_viewmodel.dart';
 import 'activity_form_screen.dart';
 
 /// Séance en direct : compte à rebours 3-2-1, chrono + capteurs, résumé.
@@ -35,7 +36,10 @@ class _ExerciseSessionScreenState extends State<ExerciseSessionScreen> {
   late final ExerciseSessionViewModel _vm = ExerciseSessionViewModel(
     type: widget.type,
     membre: widget.membre,
-    capteurs: widget.capteurs,
+    // Les capteurs désactivés dans les Réglages ne sont pas écoutés.
+    capteurs:
+        widget.capteurs ??
+        SensorService(reglages: context.read<ReglagesViewModel>().reglages),
     caloriesService: context.read<CaloriesService>(),
   );
 
@@ -320,7 +324,7 @@ class _VueEnCours extends StatelessWidget {
                     _Mesure(
                       icone: Icons.stairs,
                       libelle: 'Étages',
-                      valeur: capteurs.etatBarometre == EtatCapteur.indisponible
+                      valeur: capteurs.etatBarometre != EtatCapteur.disponible
                           ? '—'
                           : '${vm.etages}',
                     ),
@@ -356,9 +360,13 @@ class _VueEnCours extends StatelessWidget {
                   style: texte.bodySmall,
                 ),
               if (vm.afficheEtages &&
-                  capteurs.etatBarometre == EtatCapteur.indisponible)
+                  (capteurs.etatBarometre == EtatCapteur.indisponible ||
+                      capteurs.etatBarometre == EtatCapteur.desactive))
                 Text(
-                  'Baromètre non disponible : étages non mesurés.',
+                  capteurs.etatBarometre == EtatCapteur.desactive
+                      ? 'Baromètre désactivé dans les Réglages : étages non '
+                            'mesurés.'
+                      : 'Baromètre non disponible : étages non mesurés.',
                   textAlign: TextAlign.center,
                   style: texte.bodySmall,
                 ),
