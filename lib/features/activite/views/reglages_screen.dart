@@ -6,7 +6,12 @@ import '../services/notifications_activite.dart';
 import '../services/preferences_activite.dart';
 import '../services/sensor_service.dart';
 import '../services/suivi_arriere_plan.dart';
+import '../viewmodels/activity_viewmodel.dart';
+import '../viewmodels/daily_report_viewmodel.dart';
+import '../viewmodels/goal_viewmodel.dart';
 import '../viewmodels/reglages_viewmodel.dart';
+import '../viewmodels/statistiques_viewmodel.dart';
+import '../viewmodels/tableau_de_bord_viewmodel.dart';
 import 'api_settings_screen.dart';
 
 /// Écran Réglages de la Gestion 6 : suivi en arrière-plan, capteurs,
@@ -61,7 +66,12 @@ class _ReglagesScreenState extends State<ReglagesScreen>
   // Explications puis demandes de permission
   // ---------------------------------------------------------------------------
 
-  Future<bool> _expliquer(String titre, String texte, String bouton) async {
+  Future<bool> _expliquer(
+    String titre,
+    String texte,
+    String bouton, {
+    String annuler = 'Plus tard',
+  }) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -70,7 +80,7 @@ class _ReglagesScreenState extends State<ReglagesScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Plus tard'),
+            child: Text(annuler),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
@@ -177,6 +187,70 @@ class _ReglagesScreenState extends State<ReglagesScreen>
             ? null
             : SnackBarAction(label: 'Paramètres', onPressed: openAppSettings),
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Données de démonstration
+  // ---------------------------------------------------------------------------
+
+  Future<void> _genererDemo(ReglagesViewModel vm) async {
+    final ok = await _expliquer(
+      'Générer 30 jours de démo',
+      'Des activités et des bilans réalistes sont créés pour les 30 jours '
+          'précédant aujourd’hui, pour tous les membres. Ils sont marqués '
+          '« [démo] » et peuvent être supprimés à tout moment.\n\n'
+          'Vos vraies données ne sont jamais modifiées : aujourd’hui n’est '
+          'pas touché, et un jour qui a déjà un bilan le garde.',
+      'Générer',
+      annuler: 'Annuler',
+    );
+    if (!ok) return;
+    final resultat = await vm.genererDemo();
+    await _apresDemo(
+      resultat == null
+          ? null
+          : '${resultat.activites} activités et ${resultat.bilans} bilans '
+                'de démo créés.',
+    );
+  }
+
+  Future<void> _supprimerDemo(ReglagesViewModel vm) async {
+    final ok = await _expliquer(
+      'Supprimer les données de démo',
+      'Seules les activités et les bilans marqués « [démo] » sont '
+          'supprimés. Vos vraies données sont conservées.',
+      'Supprimer',
+      annuler: 'Annuler',
+    );
+    if (!ok) return;
+    final resultat = await vm.supprimerDemo();
+    await _apresDemo(
+      resultat == null
+          ? null
+          : '${resultat.activites} activités et ${resultat.bilans} bilans '
+                'de démo supprimés.',
+    );
+  }
+
+  /// Recharge les autres écrans puis affiche le résultat.
+  Future<void> _apresDemo(String? message) async {
+    if (!mounted) return;
+    final erreur = context.read<ReglagesViewModel>().erreur;
+    // Chaque écran ouvert relit la base (try : absent dans les tests).
+    void recharger<T>(Future<void> Function(T vm) action) {
+      try {
+        action(context.read<T>());
+      } catch (_) {}
+    }
+
+    recharger<ActivityViewModel>((vm) => vm.charger());
+    recharger<DailyReportViewModel>((vm) => vm.charger());
+    recharger<GoalViewModel>((vm) => vm.charger());
+    recharger<TableauDeBordViewModel>((vm) => vm.charger());
+    recharger<StatistiquesViewModel>((vm) => vm.charger());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message ?? erreur ?? 'Erreur inconnue.')),
     );
   }
 
@@ -360,6 +434,31 @@ class _ReglagesScreenState extends State<ReglagesScreen>
                 style: texte.bodySmall,
               ),
             ),
+
+          // ----- Démonstration -----
+          const _Titre('Démonstration'),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Générer 30 jours de démo'),
+            subtitle: const Text(
+              'Activités et bilans marqués « [démo] », pour la soutenance.',
+            ),
+            trailing: vm.demoEnCours
+                ? const SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : null,
+            enabled: !vm.demoEnCours,
+            onTap: () => _genererDemo(vm),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_sweep_outlined),
+            title: const Text('Supprimer les données de démo'),
+            subtitle: const Text('Vos vraies données sont conservées.'),
+            enabled: !vm.demoEnCours,
+            onTap: () => _supprimerDemo(vm),
+          ),
 
           // ----- API -----
           const _Titre('Calories'),

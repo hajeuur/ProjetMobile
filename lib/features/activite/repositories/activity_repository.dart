@@ -43,6 +43,60 @@ class ActivityRepository {
     return rows.map(Activity.fromMap).toList();
   }
 
+  /// Les activités d'un membre commencées entre [premierJour] et
+  /// [dernierJour] INCLUS (statistiques), de la plus ancienne à la plus
+  /// récente.
+  Future<List<Activity>> getEntre(
+    int memberId,
+    DateTime premierJour,
+    DateTime dernierJour,
+  ) async {
+    final db = await _databaseHelper.database;
+    final debut = DateTime(
+      premierJour.year,
+      premierJour.month,
+      premierJour.day,
+    );
+    final finExclue = DateTime(
+      dernierJour.year,
+      dernierJour.month,
+      dernierJour.day + 1,
+    );
+    final rows = await db.query(
+      'activities',
+      where: 'member_id = ? AND debut >= ? AND debut < ?',
+      whereArgs: [
+        memberId,
+        debut.toIso8601String(),
+        finExclue.toIso8601String(),
+      ],
+      orderBy: 'debut ASC',
+    );
+    return rows.map(Activity.fromMap).toList();
+  }
+
+  /// Nombre d'activités dont la description commence par [marque]
+  /// (données de démonstration « [démo] »).
+  Future<int> compterMarquees(String marque) async {
+    final db = await _databaseHelper.database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM activities WHERE description LIKE ?',
+      ['$marque%'],
+    );
+    return (rows.first['n'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Supprime UNIQUEMENT les activités dont la description commence par
+  /// [marque] : les vraies activités ne sont jamais touchées.
+  Future<int> supprimerMarquees(String marque) async {
+    final db = await _databaseHelper.database;
+    return db.delete(
+      'activities',
+      where: 'description LIKE ?',
+      whereArgs: ['$marque%'],
+    );
+  }
+
   /// true si le membre a déjà une activité qui CHEVAUCHE [debut, fin]
   /// (anti-doublon pour la détection automatique).
   ///
