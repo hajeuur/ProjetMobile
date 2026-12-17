@@ -7,8 +7,17 @@
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-feature android:name="android.hardware.sensor.proximity" android:required="false"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
-    <!-- usesCleartextTraffic : le Chef IA joint Ollama en http:// sur le réseau
-         local (PC de la maison, pas d'HTTPS). TheMealDB reste en https. -->
+    <!-- Gestion 5 — Courses et Budget : photo du ticket (caméra), alertes de budget (vibreur),
+         ajout vocal (RECORD_AUDIO, déclaré ci-dessus pour la gestion 3 et partagé) -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Scan en direct des tickets (flux caméra lu par ML Kit) -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Rappels « Meilleur moment pour acheter » (notifications programmées, replanifiées au redémarrage) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- usesCleartextTraffic : le Chef IA (gestion 3) et le Conseiller Malin (gestion 5)
+         joignent Ollama en http:// sur le réseau local (PC de la maison, pas d'HTTPS). -->
     <application
         android:label="panier_malin"
         android:name="${applicationName}"
@@ -67,6 +76,16 @@
                 <data android:scheme="@string/fb_login_protocol_scheme" />
             </intent-filter>
         </activity>
+        <!-- flutter_local_notifications : affichage des notifications programmées -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -88,5 +107,24 @@
         <!-- flutter_facebook_auth (Android 11+) -->
         <provider android:authorities="com.facebook.katana.provider.PlatformProvider" />
         <provider android:authorities="com.facebook.orca.provider.PlatformProvider" />
+        <!-- Gestion 5 — rapport PDF au proche : discussion WhatsApp (wa.me) ou SMS -->
+        <package android:name="com.whatsapp"/>
+        <package android:name="com.whatsapp.w4b"/>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="whatsapp"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="sms"/>
+        </intent>
     </queries>
 </manifest>

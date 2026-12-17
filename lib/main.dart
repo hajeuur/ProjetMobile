@@ -4,11 +4,19 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'core/database/app_database.dart';
+import 'core/ui/app_home_screen.dart';
 import 'features/recipes/data/demo_recipes.dart';
 import 'features/recipes/integration/demo_gateways.dart';
 import 'features/recipes/recipes_module.dart';
 import 'features/recipes/services/recipe_service.dart';
-import 'features/recipes/ui/recipes_home_screen.dart';
+import 'features/shopping/data/demo_shopping.dart';
+import 'features/shopping/integration/demo_gateways.dart' as shop_demo;
+import 'features/shopping/integration/recipes_bridge.dart';
+import 'features/shopping/services/product_scan_service.dart';
+import 'features/shopping/services/shopping_devices.dart';
+import 'features/shopping/services/shopping_service.dart';
+import 'features/shopping/shopping_module.dart';
+import 'features/shopping/ui/budget_alert_banner.dart';
 import 'features/users/services/auth_service.dart';
 import 'features/users/services/household_service.dart';
 import 'features/users/services/profile_photo_picker.dart';
@@ -21,6 +29,7 @@ Future<void> main() async {
   await initializeDateFormatting('fr_FR');
   final db = await AppDatabase.open();
 
+  // Gestion 1 — Utilisateurs et Foyer.
   final userSession = UserSession();
   final authService = UsersModule.createAuthService(
     db: db,
@@ -39,13 +48,25 @@ Future<void> main() async {
   );
   final household = UsersModule.createHouseholdGateway(householdService);
 
-  // TODO(intégration) : remplacer les passerelles de démo des gestions 2 (stock)
-  // et 5 (courses) par les services réels.
+  // Gestion 5 — Courses et Budget.
+  // TODO(intégration) : remplacer les passerelles de démo par les services
+  // des gestions 1 (utilisateur), 2 (produits/stock) et 4 (magasins).
+  final shopping = ShoppingModule.createService(
+    db: db,
+    users: shop_demo.DemoUserGateway(),
+    products: shop_demo.DemoProductGateway(),
+    stores: shop_demo.DemoStoreGateway(),
+  );
+  await seedDemoShoppingIfEmpty(shopping.repository, shopping.userId, DateTime.now());
+
+  // Gestion 3 — Recettes : foyer réel (gestion 1), ingrédients manquants dans
+  // la vraie liste de courses (gestion 5).
+  // TODO(intégration) : remplacer la passerelle de démo de la gestion 2 (stock).
   final service = RecipesModule.createService(
     db: db,
     stock: DemoStockGateway(),
     household: household,
-    shopping: DemoShoppingGateway(),
+    shopping: RecipesShoppingBridge(shopping),
   );
   await seedDemoRecipesIfEmpty(service.repository, household.currentUserId);
   await seedDemoMealHistory(service.repository, household.currentUserId, DateTime.now());
@@ -53,6 +74,7 @@ Future<void> main() async {
   runApp(
     PanierMalinApp(
       service: service,
+      shopping: shopping,
       authService: authService,
       householdService: householdService,
     ),
@@ -63,22 +85,69 @@ class PanierMalinApp extends StatelessWidget {
   const PanierMalinApp({
     super.key,
     required this.service,
+    this.shopping,
     this.authService,
     this.householdService,
     this.photoPicker,
+    this.receiptReader,
+    this.shakeSource,
+    this.voiceInput,
+    this.liveCamera,
+    this.notifier,
+    this.productScan,
+    this.home,
   });
 
+  /// Gestion 3 — Recettes.
   final RecipeService service;
+
+  /// Gestion 5 — Courses et Budget (absente dans certains tests).
+  final ShoppingService? shopping;
+
+  /// Gestion 1 — Utilisateurs et Foyer (absente dans certains tests).
   final AuthService? authService;
   final HouseholdService? householdService;
   final ProfilePhotoPicker? photoPicker;
 
+  /// Remplaçable dans les tests (pas de caméra).
+  final ReceiptReader? receiptReader;
+
+  /// Remplaçable dans les tests (pas d'accéléromètre).
+  final ShakeSource? shakeSource;
+
+  /// Remplaçable dans les tests (pas de micro).
+  final VoiceInput? voiceInput;
+
+  /// Remplaçable dans les tests (pas de caméra en direct).
+  final LiveCameraFactory? liveCamera;
+
+  /// Remplaçable dans les tests (pas de notifications système).
+  final LocalNotifier? notifier;
+
+  /// Remplaçable dans les tests (réponses HTTP simulées).
+  final ProductScanService? productScan;
+
+  /// Écran de départ (par défaut : connexion si la gestion 1 est présente,
+  /// sinon l'accueil).
+  final Widget? home;
+
   @override
   Widget build(BuildContext context) {
     const seed = Color(0xFF2E7D32);
+    final shop = shopping;
     return MultiProvider(
       providers: [
         ...RecipesModule.providers(service),
+        if (shop != null)
+          ...ShoppingModule.providers(
+            shop,
+            reader: receiptReader,
+            shakes: shakeSource,
+            voice: voiceInput,
+            liveCamera: liveCamera,
+            notifier: notifier,
+            productScan: productScan,
+          ),
         if (authService != null)
           ...UsersModule.providers(
             authService!,
@@ -98,7 +167,13 @@ class PanierMalinApp extends StatelessWidget {
           useMaterial3: true,
         ),
         themeMode: ThemeMode.system,
-        home: authService != null ? const AuthGate() : const RecipesHomeScreen(),
+        // Bannière d'alerte de budget (gestion 5) au-dessus de tous les écrans.
+        builder: shop == null
+            ? null
+            : (context, child) => BudgetAlertOverlay(child: child ?? const SizedBox.shrink()),
+        navigatorObservers: [if (shop != null) ShoppingModule.routeObserver],
+        navigatorKey: shop == null ? null : ShoppingModule.navigatorKey,
+        home: home ?? (authService != null ? const AuthGate() : const AppHomeScreen()),
       ),
     );
   }
