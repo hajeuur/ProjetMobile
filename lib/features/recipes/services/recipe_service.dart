@@ -97,8 +97,11 @@ class RecipeService {
     final recipe = plan.recipe;
     if (recipe == null) throw StateError('Recette introuvable.');
 
+    // Avant la sortie de stock : combien d'ingrédients utilisés périmaient
+    // sous 3 jours ? Ce sont des produits « sauvés du gaspillage » (stats).
+    final saved = antiGaspiScore(recipe.ingredients, await stock.currentStock(), now).expiringSoon;
     final consumed = await consumeIngredients(recipe, plan.servings);
-    await repository.updateMealPlan(plan.copyWith(status: MealStatus.cooked, cookedAt: now));
+    await repository.updateMealPlan(plan.copyWith(status: MealStatus.cooked, cookedAt: now, savedProducts: saved));
     return consumed;
   }
 

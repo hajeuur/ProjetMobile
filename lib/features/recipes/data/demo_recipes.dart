@@ -362,6 +362,7 @@ Future<int> seedDemoMealHistory(RecipeRepository repo, int userId, DateTime toda
         recipeId: recipe.id!,
         servings: 3,
         status: MealStatus.cooked,
+        savedProducts: next(3), // 0 à 2 produits qui périmaient bientôt
         cookedAt: DateTime(d.year, d.month, d.day, switch (meal) { MealType.breakfast => 8, MealType.lunch => 13, MealType.dinner => 20 }),
       ));
       n++;

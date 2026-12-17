@@ -35,6 +35,7 @@ class MealPlan {
     required this.servings,
     this.status = MealStatus.planned,
     this.cookedAt,
+    this.savedProducts = 0,
     this.recipe,
   }) : date = dateOnly(date);
 
@@ -46,6 +47,10 @@ class MealPlan {
   final MealStatus status;
   final DateTime? cookedAt;
 
+  /// Produits du stock qui périmaient sous 3 jours et que ce repas a utilisés
+  /// (calculé quand le repas est marqué cuisiné) : « produits sauvés ».
+  final int savedProducts;
+
   /// Rempli par les requêtes qui joignent la recette.
   final Recipe? recipe;
 
@@ -55,6 +60,7 @@ class MealPlan {
     int? servings,
     MealStatus? status,
     DateTime? cookedAt,
+    int? savedProducts,
     Recipe? recipe,
   }) =>
       MealPlan(
@@ -65,6 +71,7 @@ class MealPlan {
         servings: servings ?? this.servings,
         status: status ?? this.status,
         cookedAt: cookedAt ?? this.cookedAt,
+        savedProducts: savedProducts ?? this.savedProducts,
         recipe: recipe ?? this.recipe,
       );
 
@@ -76,6 +83,7 @@ class MealPlan {
         'servings': servings,
         'status': status.dbValue,
         'cooked_at': cookedAt?.toIso8601String(),
+        'saved_products': savedProducts,
       };
 
   factory MealPlan.fromMap(Map<String, Object?> m, {Recipe? recipe}) => MealPlan(
@@ -86,6 +94,7 @@ class MealPlan {
         servings: m['servings'] as int,
         status: MealStatus.fromDb(m['status'] as String),
         cookedAt: DateTime.tryParse(m['cooked_at'] as String? ?? ''),
+        savedProducts: m['saved_products'] as int? ?? 0,
         recipe: recipe,
       );
 }

@@ -610,3 +610,45 @@ réponse est nettoyée pour la voix (`cleanSpokenAnswer`) puis **vérifiée** : 
 
 **Plus rapide** : `ollama pull qwen2.5:3b`, puis mettre le modèle `qwen2.5:3b` dans les réglages (il tient
 entièrement dans la carte graphique de 4 Go).
+---
+
+## 14. Intégration avec les gestions 1 et 5, statistiques avancées
+
+### Ce qui est branché pour de vrai
+| Lien | Comment |
+|---|---|
+| Utilisateurs (1) → Recettes | `LocalHouseholdGateway` : allergies (union), régimes (intersection), objectif calorique du foyer |
+| Recettes → Courses (5) | `RecipesShoppingBridge` : « Manquants → liste de courses » arrive dans la **vraie** liste (origine « recette ») |
+| Utilisateurs (1) → Courses (5) | `SessionUserGateway` : listes, tickets et budget **du compte connecté** |
+| Changement de compte | `core/integration/user_data.dart` : données de démo du compte (une fois), puis rechargement de toutes les gestions |
+| Chef IA + Conseiller Malin | une seule configuration Ollama (`ChefAiSettingsStore.shared`, mêmes clés que la gestion 5) |
+
+**Tableau de bord** (`core/ui/app_home_screen.dart`) après la connexion : budget du mois (gestion 5), liste de
+courses, repas du jour, produits qui périment (bouton vers le Chef IA), puis une carte par gestion. Il lit chaque
+gestion **par son service**, jamais ses tables.
+
+**Base de données fusionnée (version 7)** : chaque gestion avait numéroté ses versions dans sa branche
+(Recettes 1, Utilisateurs 6, Courses 3). La migration (`app_database.dart`) **regarde quelles tables existent**
+et crée celles qui manquent : un téléphone qui avait une seule branche installée ne plante pas.
+
+### Statistiques (comme l'écran Budget de la gestion 5)
+Fichier : `logic/recipe_insights.dart` (fonctions pures), écran `ui/recipe_stats_screen.dart`.
+- **Mois ◀ ▶** au lieu de la semaine.
+- **Jauge d'équilibre calorique** : pour chaque repas cuisiné, `calories / (objectif du foyer × part du repas)`,
+  puis la moyenne. 100 % = pile la cible ; équilibré entre 85 et 115 %.
+  Ex. objectif 2000 kcal, déjeuner (40 %) → cible 800 ; un couscous à 800 kcal = 100 %.
+- **Indicateurs** : repas cuisinés, calories moyennes, **produits sauvés du gaspillage**, recettes différentes…
+  « Produits sauvés » est calculé **au moment de marquer cuisiné** (`markCooked`) : nombre d'ingrédients qui
+  périmaient sous 3 jours, enregistré dans la nouvelle colonne `meal_plans.saved_products`.
+- **Graphiques** : repas par mois (barres, 6 mois), catégories (camembert), recettes préférées.
+- **Conseil du jour** (`dailyAdvice`) : une seule règle, la plus utile, par priorité :
+  produit qui périme demain → recette compatible qui l'utilise ; repas trop légers/copieux → recette adaptée ;
+  rien de prévu aujourd'hui ; recette préférée oubliée depuis 3 semaines ; sinon encouragements.
+  Les recettes proposées passent toujours par `DietaryChecker` (jamais d'allergène).
+- **Badges et défis** : Premier repas, Chef régulier (7 jours d'affilée), Anti-gaspi (10 produits sauvés),
+  Cuisine variée (15 recettes), Bien équilibré (10 repas à ±15 %), Planificateur (14 repas sur une semaine),
+  Explorateur (3 recettes TheMealDB).
+- **Rapport PDF du mois** (`services/recipe_report.dart`, package `pdf` + `printing`) : aperçu, partage,
+  impression ; mêmes polices que le rapport budget de la gestion 5.
+
+Tests : `test/recipes/insights_test.dart` (statistiques, badges, conseils, PDF, migrations, données par compte).

@@ -61,7 +61,8 @@ class RecipeSchema {
         recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
         servings INTEGER NOT NULL DEFAULT 1,
         status TEXT NOT NULL DEFAULT 'planned',
-        cooked_at TEXT
+        cooked_at TEXT,
+        saved_products INTEGER NOT NULL DEFAULT 0
       )''');
     await db.execute('CREATE INDEX idx_meal_plans_date ON meal_plans(date)');
 
@@ -79,7 +80,14 @@ class RecipeSchema {
       )''');
   }
 
+  /// Migrations. Les versions de la base sont communes à toutes les gestions,
+  /// on vérifie donc la présence de la colonne plutôt que le numéro.
   static Future<void> upgrade(DatabaseExecutor db, int from, int to) async {
-    // Pas encore de migration : version 1.
+    // Version 7 : produits « sauvés du gaspillage » par un repas cuisiné
+    // (ingrédients qui périmaient sous 3 jours), pour les statistiques.
+    final columns = await db.rawQuery('PRAGMA table_info(meal_plans)');
+    if (!columns.any((c) => c['name'] == 'saved_products')) {
+      await db.execute('ALTER TABLE meal_plans ADD COLUMN saved_products INTEGER NOT NULL DEFAULT 0');
+    }
   }
 }

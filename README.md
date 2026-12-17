@@ -13,7 +13,10 @@ flutter run          # Android de préférence (caméra, vibreur, proximité, mi
 flutter test         # logique, services (SQLite en mémoire) et écrans des trois gestions
 ```
 
-Après la connexion, l'accueil donne accès à chaque gestion présente.
+Après la connexion, un **tableau de bord** commun (`lib/core/ui/app_home_screen.dart`) résume la journée —
+budget du mois, liste de courses, repas du jour, produits à consommer vite (avec accès au Chef IA) — puis donne
+accès à chaque gestion, qui s'ouvre avec ses propres onglets. Thème et composants visuels partagés :
+`lib/core/ui/app_theme.dart`, `lib/core/ui/app_widgets.dart`.
 
 ## Gestion 5 — Courses et Budget
 
@@ -56,7 +59,9 @@ Interfaces avec les autres gestions (`integration/gateways.dart`) : `UserGateway
 | Ajustement des portions | `logic/portion_scaler.dart` |
 | Ingrédients manquants → liste de courses (gestion 5) | `RecipeService.sendMissingToShopping` / `sendWeekMissingToShopping` |
 | Tri (temps, calories, anti-gaspi), recherche (titre, ingrédient) | `viewmodels/recipe_list_view_model.dart` |
-| Statistiques (plus cuisinées, calories moyennes par repas) | `ui/recipe_stats_screen.dart` |
+| Statistiques du mois (comme l'écran Budget) : jauge d'équilibre calorique, repas par mois, catégories, recettes préférées, produits sauvés du gaspillage | `logic/recipe_insights.dart`, `ui/recipe_stats_screen.dart` |
+| Conseil du jour (anti-gaspi, équilibre, planning) et badges/défis | `logic/recipe_insights.dart` (`dailyAdvice`, `recipeBadges`) |
+| Rapport PDF du mois (partage WhatsApp, e-mail…) | `services/recipe_report.dart`, `ui/recipe_report_screen.dart` |
 | Capteurs désactivables, mode grand format | `services/cooking_settings.dart` (bouton « Capteurs » du mode cuisine) |
 | **Chef IA (Ollama local)** : recette anti-gaspi générée puis vérifiée, questions « Chef, … » en mode cuisine | `services/chef_ai.dart`, `services/chef_assistant.dart`, `logic/chef_prompts.dart`, `ui/chef_screen.dart` |
 
@@ -132,6 +137,9 @@ de démo dans `lib/main.dart`.
 |---|---|
 | Utilisateurs (1) → Recettes (3) : allergies (union), régimes (intersection), objectif calorique | **branché** (`UsersModule.createHouseholdGateway`) |
 | Recettes (3) → Courses (5) : ingrédients manquants | **branché** (`RecipesShoppingBridge`) |
+| Utilisateurs (1) → Courses (5) : listes, tickets et budget du compte connecté | **branché** (`SessionUserGateway`) |
+| Changement de compte : données de démo du compte puis rechargement des gestions | **branché** (`core/integration/user_data.dart`) |
+| Chef IA (3) et Conseiller Malin (5) : une seule configuration Ollama | **branché** (`ChefAiSettingsStore.shared`) |
 | Stock (2) → Courses (5) : ruptures prévues | `ShoppingService.addRequests` / `ProductGateway.upcomingShortages` |
 | Courses (5) → Magasins (4) : prix payés ; Magasins (4) → Courses (5) : rayons, nombre d'articles | `StoreGateway`, `ShoppingService.pendingItemCount` |
 | Recettes (3) → Activité (6) : calories consommées | `RecipeService.caloriesConsumedPerPerson(date)` |
