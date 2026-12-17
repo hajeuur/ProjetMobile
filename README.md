@@ -31,6 +31,7 @@ Explication détaillée : [docs/explication_gestion_courses.md](docs/explication
 | API Open Prices (comparaison + partage facultatif, cache) | `data/open_prices_api.dart` |
 | Tri, recherche, statistiques | `logic/item_sorting.dart`, `viewmodels/receipts_view_model.dart`, `ui/budget_screen.dart` |
 | Capteurs désactivables, jeton API sécurisé | `ui/shopping_settings_screen.dart`, `SecureTokenStore` |
+| Conseiller Malin : IA locale (Ollama) pour comprendre les tickets, expliquer le budget, proposer moins cher | `services/advisor_ai.dart`, `services/shopping_advisor.dart`, `logic/advisor_prompts.dart` |
 
 Interfaces avec les autres gestions (`integration/gateways.dart`) : `UserGateway` (1), `ProductGateway` (2),
 `StoreGateway` (4), avec des versions de démo dans `integration/demo_gateways.dart`.

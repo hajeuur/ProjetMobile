@@ -544,6 +544,43 @@ apprentissage de l'ordre, testés seuls), [store_mode_view_model.dart](../lib/fe
 - **Une main** : Scanner, Sans code et le panier sont en bas, sous le pouce. **Sombre contrasté** à la demande
   (fond noir, texte blanc, vert vif), choix mémorisé.
 
+## 6 duodecies. Conseiller Malin (IA locale avec Ollama)
+
+Une IA qui tourne **sur le PC** (Ollama, modèle `qwen2.5`) : rien ne part sur internet, pas de clé d'API.
+Différente du Chef IA de la gestion 3 (qui parle cuisine) : le Conseiller parle **achats et argent**.
+
+**Règle d'or : l'IA comprend, explique ou choisit ; l'app garde la main sur tous les chiffres.** Les prix,
+totaux et formats viennent toujours des tickets, et tout ce que l'IA affirme est recontrôlé sans IA
+([advisor_prompts.dart](../lib/features/shopping/logic/advisor_prompts.dart), fonctions pures testées).
+
+| Volet | Où | Ce que fait l'IA | Ce que vérifie l'app |
+|---|---|---|---|
+| **Comprendre mes tickets** | détail d'un ticket, bouton ✨ | « YAOURT DEL 4X125 » → « Yaourt Délice », catégorie, format | catégorie dans la liste imposée ; format lu par l'app prioritaire, format de l'IA gardé seulement si ses chiffres sont **écrits sur le ticket** (marqué « à vérifier ») ; prix et quantités jamais modifiés ; l'utilisateur coche ce qu'il garde |
+| **Expliquer mon budget** | écran Budget, carte « Le Conseiller Malin » | 2 à 4 phrases sur les causes du mois + 3 conseils | l'app calcule d'abord les **faits** (budget, prévision, postes, hausses, réduflation) ; **tout chiffre absent des faits est refusé** ; une seconde chance en expliquant le refus, puis résumé automatique sans IA |
+| **Moins cher pour le même usage** | liste, icône tirelire sur un article | choisit au plus 3 produits **parmi vos propres achats** qui servent au même usage | seuls des numéros de la liste envoyée sont acceptés ; économie **calculée par l'app** au kilo/litre (ou à l'unité) ; un produit plus cher est écarté ; formats incomparables signalés |
+
+- **Mémoire** : un libellé appliqué est retenu (`advisor.labels`) ; sur les tickets suivants il est repris
+  **sans appeler l'IA** (« Déjà appris »).
+- **Client** : [advisor_ai.dart](../lib/features/shopping/services/advisor_ai.dart) — `GET /api/tags` (test de
+  connexion, modèles installés), `POST /api/chat` en flux, avec un **schéma JSON imposé** (`format`).
+  Interface `AdvisorAi` : une fausse IA la remplace dans les tests.
+- **Liaison** : [shopping_advisor.dart](../lib/features/shopping/services/shopping_advisor.dart) (données de la
+  gestion 5, nouvel essai, solution de secours) ; écrans dans
+  [advisor_widgets.dart](../lib/features/shopping/ui/advisor_widgets.dart).
+- **Réglages** ([advisor_settings_section.dart](../lib/features/shopping/ui/advisor_settings_section.dart)) :
+  interrupteur général + une case par volet, adresse selon l'appareil, modèle, **« Enregistrer et tester »**
+  (vert : prêt ; orange : modèle à installer ; rouge : injoignable, avec la marche à suivre). Mêmes clés
+  (`ai.enabled`, `ai.baseUrl`, `ai.model`) et mêmes adresses que le Chef IA : une seule configuration à la fusion.
+- **Jamais d'impasse** : Ollama absent → le ticket reste tel quel avec un message, le budget affiche le résumé
+  automatique, la liste ne change pas.
+- **Android** : `usesCleartextTraffic` (Ollama répond en `http://` sur le réseau local), comme la gestion 3.
+
+| Appareil | Adresse | Préparation sur le PC |
+|---|---|---|
+| Émulateur | `http://10.0.2.2:11434` | aucune |
+| Téléphone en USB | `http://localhost:11434` | `adb reverse tcp:11434 tcp:11434` (après chaque branchement) |
+| Téléphone en Wi-Fi | `http://<IP du PC>:11434` | Ollama ouvert au réseau (`OLLAMA_HOST=0.0.0.0`), port 11434 autorisé dans le pare-feu |
+
 ## 6 bis. Fonctions en plus du cahier des charges
 
 | Fonction | Où | Ce qu'elle fait |

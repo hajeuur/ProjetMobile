@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'advisor_widgets.dart';
+import '../services/shopping_advisor.dart';
 import '../logic/categories.dart';
 import '../logic/item_sorting.dart';
 import '../logic/undo_history.dart';
@@ -509,6 +511,18 @@ class _ListDetailViewState extends State<_ListDetailView> with RouteAware, Widge
             secondary: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (!item.checked)
+                  AdvisorGate(
+                    feature: AdvisorFeature.cheaper,
+                    child: IconButton(
+                      tooltip: 'Moins cher ?',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.savings_outlined),
+                      onPressed: () async {
+                        if (await showCheaperSheet(context, item)) await vm.load();
+                      },
+                    ),
+                  ),
                 IconButton(
                   tooltip: 'Modifier',
                   visualDensity: VisualDensity.compact,

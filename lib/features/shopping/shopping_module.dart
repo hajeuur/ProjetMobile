@@ -4,11 +4,13 @@ import 'package:provider/single_child_widget.dart';
 import 'package:http/http.dart' as http;
 import 'package:sqflite/sqflite.dart';
 
+import 'services/shopping_advisor.dart';
 import 'data/cached_json_client.dart';
 import 'data/open_prices_api.dart';
 import 'data/product_scan_repository.dart';
 import 'data/shopping_repository.dart';
 import 'integration/gateways.dart';
+import 'services/advisor_ai.dart';
 import 'services/product_scan_service.dart';
 import 'services/shopping_devices.dart';
 import 'services/shopping_service.dart';
@@ -70,9 +72,13 @@ class ShoppingModule {
     LiveCameraFactory? liveCamera,
     LocalNotifier? notifier,
     ProductScanService? productScan,
+    AdvisorAi? advisor,
   }) =>
       [
         Provider<ShoppingService>.value(value: service),
+        // Conseiller Malin : IA locale (Ollama sur le PC).
+        Provider<AdvisorAi>(create: (_) => advisor ?? OllamaAdvisorAi(AdvisorSettingsStore(service.repository))),
+        Provider<ShoppingAdvisor>(create: (c) => ShoppingAdvisor(service, c.read<AdvisorAi>())),
         Provider<ShakeSource>(create: (_) => shakes ?? AccelerometerShakeSource()),
         Provider<VoiceInput>(create: (_) => voice ?? DeviceVoiceInput()),
         Provider<AlertVibrator>.value(value: service.vibrator),

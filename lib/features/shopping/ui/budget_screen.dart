@@ -4,6 +4,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'advisor_widgets.dart';
+import '../services/shopping_advisor.dart';
 import '../logic/advice.dart';
 import '../logic/badges.dart';
 import '../logic/budget_forecast.dart';
@@ -117,6 +119,9 @@ class BudgetScreen extends StatelessWidget {
               const Padding(padding: EdgeInsets.all(16), child: Text('Aucun achat ce mois-ci.'))
             else
               _CategoryChart(vm.categories),
+            const SizedBox(height: 12),
+            // Conseiller Malin : explique les chiffres ci-dessus (IA locale).
+            AdvisorGate(feature: AdvisorFeature.budget, child: AdvisorBudgetCard(month: vm.month)),
             if (vm.badges.isNotEmpty) ...[
               const SizedBox(height: 20),
               Text('Badges et défis', style: Theme.of(context).textTheme.titleMedium),

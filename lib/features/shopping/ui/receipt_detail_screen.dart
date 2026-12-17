@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'advisor_widgets.dart';
+import '../services/shopping_advisor.dart';
 import '../data/open_prices_api.dart';
 import '../models/dates.dart';
 import '../models/receipt.dart';
@@ -147,6 +149,21 @@ class _ReceiptDetailScreenState extends State<ReceiptDetailScreen> {
       appBar: AppBar(
         title: Text(r?.storeName ?? 'Ticket'),
         actions: [
+          if (r != null && r.lines.isNotEmpty)
+            AdvisorGate(
+              feature: AdvisorFeature.tickets,
+              child: IconButton(
+                tooltip: 'Comprendre le ticket (IA)',
+                icon: const Icon(Icons.auto_awesome),
+                onPressed: () async {
+                  final changed = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(builder: (_) => AdvisorTicketScreen(receipt: r)),
+                  );
+                  if (changed == true) await _load();
+                },
+              ),
+            ),
           if (r != null)
             IconButton(
               tooltip: 'Supprimer le ticket',

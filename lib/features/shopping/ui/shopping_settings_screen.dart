@@ -5,6 +5,7 @@ import '../services/shopping_service.dart';
 import '../logic/heartbeat.dart';
 import '../viewmodels/budget_alert_center.dart';
 import 'beating_heart.dart';
+import 'advisor_settings_section.dart';
 import 'report_settings_section.dart';
 import 'widgets.dart';
 
@@ -237,6 +238,8 @@ class _ShoppingSettingsScreenState extends State<ShoppingSettingsScreen> {
               ),
               const Divider(),
               const ReportSettingsSection(),
+              const Divider(),
+              const AdvisorSettingsSection(),
               const Divider(),
               const ListTile(title: Text('Open Prices')),
               SwitchListTile(
