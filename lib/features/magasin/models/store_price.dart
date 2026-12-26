@@ -20,20 +20,20 @@ class StorePrice {
   // ── Serialization ──────────────────────────────────────────────────────────
 
   factory StorePrice.fromMap(Map<String, dynamic> m) => StorePrice(
-        id: m['id'] as int?,
-        storeId: m['store_id'] as int,
-        productId: m['product_id'] as int,
-        price: (m['price'] as num).toDouble(),
-        recordedAt: m['recorded_at'] as String,
-      );
+    id: m['id'] as int?,
+    storeId: m['store_id'] as int,
+    productId: m['product_id'] as int,
+    price: (m['price'] as num).toDouble(),
+    recordedAt: m['recorded_at'] as String,
+  );
 
   Map<String, dynamic> toMap() => {
-        if (id != null) 'id': id,
-        'store_id': storeId,
-        'product_id': productId,
-        'price': price,
-        'recorded_at': recordedAt,
-      };
+    if (id != null) 'id': id,
+    'store_id': storeId,
+    'product_id': productId,
+    'price': price,
+    'recorded_at': recordedAt,
+  };
 
   // ── copyWith ───────────────────────────────────────────────────────────────
 
@@ -43,14 +43,13 @@ class StorePrice {
     int? productId,
     double? price,
     String? recordedAt,
-  }) =>
-      StorePrice(
-        id: id ?? this.id,
-        storeId: storeId ?? this.storeId,
-        productId: productId ?? this.productId,
-        price: price ?? this.price,
-        recordedAt: recordedAt ?? this.recordedAt,
-      );
+  }) => StorePrice(
+    id: id ?? this.id,
+    storeId: storeId ?? this.storeId,
+    productId: productId ?? this.productId,
+    price: price ?? this.price,
+    recordedAt: recordedAt ?? this.recordedAt,
+  );
 
   @override
   String toString() =>

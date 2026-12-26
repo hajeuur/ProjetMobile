@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../logic/calorie_estimator.dart';
@@ -21,10 +21,12 @@ class RecipeEditScreen extends StatefulWidget {
 
 class _IngredientRow {
   _IngredientRow([RecipeIngredient? i])
-      : name = TextEditingController(text: i?.name ?? ''),
-        qty = TextEditingController(text: i?.quantity == null ? '' : formatDecimal(i!.quantity!)),
-        unit = TextEditingController(text: i?.unit ?? ''),
-        productId = i?.productId;
+    : name = TextEditingController(text: i?.name ?? ''),
+      qty = TextEditingController(
+        text: i?.quantity == null ? '' : formatDecimal(i!.quantity!),
+      ),
+      unit = TextEditingController(text: i?.unit ?? ''),
+      productId = i?.productId;
   final TextEditingController name;
   final TextEditingController qty;
   final TextEditingController unit;
@@ -49,8 +51,8 @@ class _IngredientRow {
 
 class _StepRow {
   _StepRow([RecipeStep? s])
-      : text = TextEditingController(text: s?.text ?? ''),
-        duration = TextEditingController(text: s?.durationMin?.toString() ?? '');
+    : text = TextEditingController(text: s?.text ?? ''),
+      duration = TextEditingController(text: s?.durationMin?.toString() ?? '');
   final TextEditingController text;
   final TextEditingController duration;
 
@@ -82,10 +84,17 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     _title = TextEditingController(text: r?.title ?? '');
     _category = TextEditingController(text: r?.category ?? '');
     _prep = TextEditingController(text: r?.prepTimeMin?.toString() ?? '');
-    _calories = TextEditingController(text: r?.caloriesPerServing == null ? '' : formatDecimal(r!.caloriesPerServing!));
+    _calories = TextEditingController(
+      text: r?.caloriesPerServing == null
+          ? ''
+          : formatDecimal(r!.caloriesPerServing!),
+    );
     _photo = r?.photo;
     _servings = r?.baseServings ?? 2;
-    _ingredients = [for (final i in r?.ingredients ?? const <RecipeIngredient>[]) _IngredientRow(i)];
+    _ingredients = [
+      for (final i in r?.ingredients ?? const <RecipeIngredient>[])
+        _IngredientRow(i),
+    ];
     if (_ingredients.isEmpty) _ingredients.add(_IngredientRow());
     _steps = [for (final s in r?.steps ?? const <RecipeStep>[]) _StepRow(s)];
     if (_steps.isEmpty) _steps.add(_StepRow());
@@ -112,17 +121,26 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     super.dispose();
   }
 
-  List<RecipeIngredient> get _currentIngredients => [for (final r in _ingredients) ?r.toIngredient()];
+  List<RecipeIngredient> get _currentIngredients => [
+    for (final r in _ingredients) ?r.toIngredient(),
+  ];
 
   void _estimate() {
     final e = estimateCalories(_currentIngredients, _servings);
     if (e == null) {
-      showSnack(context, 'Aucun ingrédient reconnu pour l\'estimation (indiquez quantités et unités).');
+      showSnack(
+        context,
+        'Aucun ingrédient reconnu pour l\'estimation (indiquez quantités et unités).',
+      );
       return;
     }
-    setState(() => _calories.text = formatDecimal(e.perServing.roundToDouble()));
-    showSnack(context,
-        'Estimation sur ${e.coveredIngredients}/${e.totalIngredients} ingrédients${e.reliable ? '' : ' (peu fiable)'}.');
+    setState(
+      () => _calories.text = formatDecimal(e.perServing.roundToDouble()),
+    );
+    showSnack(
+      context,
+      'Estimation sur ${e.coveredIngredients}/${e.totalIngredients} ingrédients${e.reliable ? '' : ' (peu fiable)'}.',
+    );
   }
 
   Future<void> _save() async {
@@ -138,11 +156,13 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     final steps = <RecipeStep>[];
     for (final s in _steps) {
       if (s.text.text.trim().isEmpty) continue;
-      steps.add(RecipeStep(
-        number: steps.length + 1,
-        text: s.text.text.trim(),
-        durationMin: parseWhole(s.duration.text),
-      ));
+      steps.add(
+        RecipeStep(
+          number: steps.length + 1,
+          text: s.text.text.trim(),
+          durationMin: parseWhole(s.duration.text),
+        ),
+      );
     }
     final service = context.read<RecipeService>();
     final category = _category.text.trim();
@@ -169,7 +189,12 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, e is ArgumentError ? '${e.message}' : 'Enregistrement impossible : $e');
+        showSnack(
+          context,
+          e is ArgumentError
+              ? '${e.message}'
+              : 'Enregistrement impossible : $e',
+        );
       }
     }
   }
@@ -182,185 +207,263 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
       appBar: AppBar(
         title: Text(_isNew ? 'Nouvelle recette' : 'Modifier la recette'),
         actions: [
-          TextButton(onPressed: _saving ? null : _save, child: const Text('Enregistrer')),
+          TextButton(
+            onPressed: _saving ? null : _save,
+            child: const Text('Enregistrer'),
+          ),
         ],
       ),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Tapez une valeur ou choisissez-la dans la liste avec ▼.',
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _title,
-            decoration: const InputDecoration(labelText: 'Titre *', border: OutlineInputBorder()),
-            textCapitalization: TextCapitalization.sentences,
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Titre obligatoire' : null,
-          ),
-          const SizedBox(height: 12),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: ComboTextField(
-                controller: _category,
-                options: _categories,
-                label: 'Catégorie',
-                textCapitalization: TextCapitalization.sentences,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              'Tapez une valeur ou choisissez-la dans la liste avec ▼.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
               ),
             ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 140,
-              child: ComboTextField(
-                controller: _prep,
-                options: prepTimeOptions,
-                label: 'Temps',
-                suffixText: 'min',
-                keyboardType: TextInputType.number,
-                validator: validateWhole,
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _title,
+              decoration: const InputDecoration(
+                labelText: 'Titre *',
+                border: OutlineInputBorder(),
               ),
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Titre obligatoire' : null,
             ),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            const Text('Portions de base'),
-            const Spacer(),
-            Stepper1(value: _servings, onChanged: (v) => setState(() => _servings = v)),
-          ]),
-          const SizedBox(height: 12),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-              child: ComboTextField(
-                controller: _calories,
-                options: calorieOptions,
-                label: 'Calories par portion',
-                suffixText: 'kcal',
-                helperText: 'Virgule acceptée (ex. 320,5)',
-                keyboardType: decimalKeyboard,
-                validator: validateDecimal,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: TextButton.icon(onPressed: _estimate, icon: const Icon(Icons.calculate), label: const Text('Estimer')),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          PhotoField(photo: _photo, onChanged: (p) => setState(() => _photo = p)),
-          const SizedBox(height: 24),
-          Row(children: [
-            Text('Ingrédients', style: theme.textTheme.titleLarge),
-            const Spacer(),
-            IconButton.filledTonal(
-              icon: const Icon(Icons.add),
-              tooltip: 'Ajouter un ingrédient',
-              onPressed: () => setState(() => _ingredients.add(_IngredientRow())),
-            ),
-          ]),
-          for (var k = 0; k < _ingredients.length; k++)
-            Padding(
-              key: ObjectKey(_ingredients[k]),
-              padding: const EdgeInsets.only(top: 12),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Expanded(
-                  child: Column(children: [
-                    TextFormField(
-                      controller: _ingredients[k].name,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: InputDecoration(labelText: 'Ingrédient ${k + 1}', isDense: true),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(
-                        child: ComboTextField(
-                          controller: _ingredients[k].qty,
-                          options: quantityOptions,
-                          label: 'Quantité',
-                          keyboardType: decimalKeyboard,
-                          validator: validateDecimal,
-                          dense: true,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ComboTextField(
-                          controller: _ingredients[k].unit,
-                          options: unitOptions,
-                          label: 'Unité',
-                          dense: true,
-                        ),
-                      ),
-                    ]),
-                  ]),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Retirer',
-                  onPressed: _ingredients.length == 1 ? null : () => setState(() => _ingredients.removeAt(k).dispose()),
-                ),
-              ]),
-            ),
-          const SizedBox(height: 24),
-          Row(children: [
-            Text('Étapes', style: theme.textTheme.titleLarge),
-            const Spacer(),
-            IconButton.filledTonal(
-              icon: const Icon(Icons.add),
-              tooltip: 'Ajouter une étape',
-              onPressed: () => setState(() => _steps.add(_StepRow())),
-            ),
-          ]),
-          for (var k = 0; k < _steps.length; k++)
-            Padding(
-              key: ObjectKey(_steps[k]),
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, right: 8),
-                  child: CircleAvatar(radius: 14, child: Text('${k + 1}', style: const TextStyle(fontSize: 12))),
-                ),
-                Expanded(
-                  child: TextFormField(
-                    controller: _steps[k].text,
-                    minLines: 1,
-                    maxLines: 4,
+                  child: ComboTextField(
+                    controller: _category,
+                    options: _categories,
+                    label: 'Catégorie',
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(labelText: 'Instruction'),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 12),
                 SizedBox(
-                  width: 92,
+                  width: 140,
                   child: ComboTextField(
-                    controller: _steps[k].duration,
-                    options: stepMinuteOptions,
-                    label: 'min',
+                    controller: _prep,
+                    options: prepTimeOptions,
+                    label: 'Temps',
+                    suffixText: 'min',
                     keyboardType: TextInputType.number,
                     validator: validateWhole,
-                    dense: true,
                   ),
                 ),
-                Column(children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_upward, size: 18),
-                    tooltip: 'Monter',
-                    onPressed: k == 0 ? null : () => setState(() => _steps.insert(k - 1, _steps.removeAt(k))),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    tooltip: 'Retirer',
-                    onPressed: _steps.length == 1 ? null : () => setState(() => _steps.removeAt(k).dispose()),
-                  ),
-                ]),
-              ]),
+              ],
             ),
-          const SizedBox(height: 32),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-            child: _saving ? const CircularProgressIndicator() : const Text('Enregistrer'),
-          ),
-        ]),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Text('Portions de base'),
+                const Spacer(),
+                Stepper1(
+                  value: _servings,
+                  onChanged: (v) => setState(() => _servings = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: ComboTextField(
+                    controller: _calories,
+                    options: calorieOptions,
+                    label: 'Calories par portion',
+                    suffixText: 'kcal',
+                    helperText: 'Virgule acceptée (ex. 320,5)',
+                    keyboardType: decimalKeyboard,
+                    validator: validateDecimal,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: TextButton.icon(
+                    onPressed: _estimate,
+                    icon: const Icon(Icons.calculate),
+                    label: const Text('Estimer'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            PhotoField(
+              photo: _photo,
+              onChanged: (p) => setState(() => _photo = p),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Text('Ingrédients', style: theme.textTheme.titleLarge),
+                const Spacer(),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.add),
+                  tooltip: 'Ajouter un ingrédient',
+                  onPressed: () =>
+                      setState(() => _ingredients.add(_IngredientRow())),
+                ),
+              ],
+            ),
+            for (var k = 0; k < _ingredients.length; k++)
+              Padding(
+                key: ObjectKey(_ingredients[k]),
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        children: [
+                          TextFormField(
+                            controller: _ingredients[k].name,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(
+                              labelText: 'Ingrédient ${k + 1}',
+                              isDense: true,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: ComboTextField(
+                                  controller: _ingredients[k].qty,
+                                  options: quantityOptions,
+                                  label: 'Quantité',
+                                  keyboardType: decimalKeyboard,
+                                  validator: validateDecimal,
+                                  dense: true,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: ComboTextField(
+                                  controller: _ingredients[k].unit,
+                                  options: unitOptions,
+                                  label: 'Unité',
+                                  dense: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: 'Retirer',
+                      onPressed: _ingredients.length == 1
+                          ? null
+                          : () => setState(
+                              () => _ingredients.removeAt(k).dispose(),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Text('Étapes', style: theme.textTheme.titleLarge),
+                const Spacer(),
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.add),
+                  tooltip: 'Ajouter une étape',
+                  onPressed: () => setState(() => _steps.add(_StepRow())),
+                ),
+              ],
+            ),
+            for (var k = 0; k < _steps.length; k++)
+              Padding(
+                key: ObjectKey(_steps[k]),
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12, right: 8),
+                      child: CircleAvatar(
+                        radius: 14,
+                        child: Text(
+                          '${k + 1}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _steps[k].text,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Instruction',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      width: 92,
+                      child: ComboTextField(
+                        controller: _steps[k].duration,
+                        options: stepMinuteOptions,
+                        label: 'min',
+                        keyboardType: TextInputType.number,
+                        validator: validateWhole,
+                        dense: true,
+                      ),
+                    ),
+                    Column(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_upward, size: 18),
+                          tooltip: 'Monter',
+                          onPressed: k == 0
+                              ? null
+                              : () => setState(
+                                  () =>
+                                      _steps.insert(k - 1, _steps.removeAt(k)),
+                                ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          tooltip: 'Retirer',
+                          onPressed: _steps.length == 1
+                              ? null
+                              : () => setState(
+                                  () => _steps.removeAt(k).dispose(),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 32),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+              ),
+              child: _saving
+                  ? const CircularProgressIndicator()
+                  : const Text('Enregistrer'),
+            ),
+          ],
+        ),
       ),
     );
   }

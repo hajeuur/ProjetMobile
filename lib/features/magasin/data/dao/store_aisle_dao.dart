@@ -15,26 +15,20 @@ class StoreAisleDao {
 
   /// Update the name and sort_order of an existing aisle.
   Future<void> update(StoreAisle aisle) => _db.update(
-        'store_aisles',
-        {'name': aisle.name, 'sort_order': aisle.sortOrder},
-        where: 'id = ?',
-        whereArgs: [aisle.id],
-      );
+    'store_aisles',
+    {'name': aisle.name, 'sort_order': aisle.sortOrder},
+    where: 'id = ?',
+    whereArgs: [aisle.id],
+  );
 
   /// Delete a single aisle by id.
-  Future<void> delete(int id) => _db.delete(
-        'store_aisles',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+  Future<void> delete(int id) =>
+      _db.delete('store_aisles', where: 'id = ?', whereArgs: [id]);
 
   /// Atomically update the [sort_order] of multiple aisles inside a single
   /// transaction.  Pass the aisles in the desired visual order; their
   /// [sortOrder] fields will be used directly.
-  Future<void> updateOrders(
-    List<StoreAisle> aisles, {
-    Transaction? txn,
-  }) async {
+  Future<void> updateOrders(List<StoreAisle> aisles, {Transaction? txn}) async {
     final executor = txn ?? _db;
     for (final aisle in aisles) {
       await executor.update(

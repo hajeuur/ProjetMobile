@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/themealdb_api.dart';
@@ -102,7 +102,10 @@ class _RecipeImportScreenState extends State<RecipeImportScreen> {
       if (!mounted) return;
       setState(() => _imported = {..._imported, m.id});
       if (open) {
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: id)));
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => RecipeDetailScreen(recipeId: id)),
+        );
       } else {
         showSnack(context, '« ${m.name} » importée.');
       }
@@ -124,112 +127,173 @@ class _RecipeImportScreenState extends State<RecipeImportScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Importer (TheMealDB)')),
-        body: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: SegmentedButton<_SearchMode>(
-              segments: [for (final m in _SearchMode.values) ButtonSegment(value: m, label: Text(m.label))],
-              selected: {_mode},
-              onSelectionChanged: (s) {
-                setState(() => _mode = s.first);
-                if (_mode == _SearchMode.category) _loadCategories();
-              },
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: SegmentedButton<_SearchMode>(
+                segments: [
+                  for (final m in _SearchMode.values)
+                    ButtonSegment(value: m, label: Text(m.label)),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (s) {
+                  setState(() => _mode = s.first);
+                  if (_mode == _SearchMode.category) _loadCategories();
+                },
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: _mode == _SearchMode.category
-                ? DropdownButtonFormField<String>(
-                    initialValue: _category,
-                    decoration: const InputDecoration(labelText: 'Catégorie', border: OutlineInputBorder()),
-                    items: [for (final c in _categories) DropdownMenuItem(value: c, child: Text(c))],
-                    onChanged: (c) {
-                      setState(() => _category = c);
-                      _search();
-                    },
-                  )
-                : TextField(
-                    controller: _query,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _search(),
-                    decoration: InputDecoration(
-                      border: const OutlineInputBorder(),
-                      labelText: _mode == _SearchMode.name ? 'Nom de la recette' : 'Ingrédient principal',
-                      hintText: _mode == _SearchMode.name ? 'ex. chicken, couscous, soup' : 'en anglais : chicken, rice, egg…',
-                      suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: _search),
-                    ),
-                  ),
-          ),
-          if (_loading) const LinearProgressIndicator(),
-          if (_error != null)
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Icon(Icons.cloud_off, color: Theme.of(context).colorScheme.error),
-                const SizedBox(width: 8),
-                Expanded(child: Text(_error!)),
-              ]),
-            ),
-          Expanded(
-            child: _results.isEmpty
-                ? Center(
-                    child: Text(_searched && _error == null
-                        ? 'Aucun résultat.'
-                        : 'Les recettes TheMealDB sont en anglais.\nLes calories sont estimées à l\'import.',
-                        textAlign: TextAlign.center),
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      childAspectRatio: 0.78,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
+              child: _mode == _SearchMode.category
+                  ? DropdownButtonFormField<String>(
+                      initialValue: _category,
+                      decoration: const InputDecoration(
+                        labelText: 'Catégorie',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final c in _categories)
+                          DropdownMenuItem(value: c, child: Text(c)),
+                      ],
+                      onChanged: (c) {
+                        setState(() => _category = c);
+                        _search();
+                      },
+                    )
+                  : TextField(
+                      controller: _query,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _search(),
+                      decoration: InputDecoration(
+                        border: const OutlineInputBorder(),
+                        labelText: _mode == _SearchMode.name
+                            ? 'Nom de la recette'
+                            : 'Ingrédient principal',
+                        hintText: _mode == _SearchMode.name
+                            ? 'ex. chicken, couscous, soup'
+                            : 'en anglais : chicken, rice, egg…',
+                        suffixIcon: IconButton(
+                          icon: const Icon(Icons.search),
+                          onPressed: _search,
+                        ),
+                      ),
                     ),
-                    itemCount: _results.length,
-                    itemBuilder: (_, i) {
-                      final m = _results[i];
-                      final done = _imported.contains(m.id);
-                      final busy = _importing == m.id;
-                      return Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: busy ? null : () => _import(m, open: true),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Expanded(child: RecipeImage(m.thumbnail != null ? '${m.thumbnail}/preview' : null, radius: 0)),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                              child: Text(m.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.titleSmall),
-                            ),
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: busy
-                                  ? const Padding(
-                                      padding: EdgeInsets.all(12),
-                                      child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                                    )
-                                  : done
+            ),
+            if (_loading) const LinearProgressIndicator(),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(_error!)),
+                  ],
+                ),
+              ),
+            Expanded(
+              child: _results.isEmpty
+                  ? Center(
+                      child: Text(
+                        _searched && _error == null ? 'Aucun résultat.' : 'Les recettes TheMealDB sont en anglais.\nLes calories sont estimées à l\'import.',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.all(12),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 220,
+                            childAspectRatio: 0.78,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                          ),
+                      itemCount: _results.length,
+                      itemBuilder: (_, i) {
+                        final m = _results[i];
+                        final done = _imported.contains(m.id);
+                        final busy = _importing == m.id;
+                        return Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: busy ? null : () => _import(m, open: true),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: RecipeImage(
+                                    m.thumbnail != null
+                                        ? '${m.thumbnail}/preview'
+                                        : null,
+                                    radius: 0,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    8,
+                                    6,
+                                    8,
+                                    0,
+                                  ),
+                                  child: Text(
+                                    m.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall,
+                                  ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: busy
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(12),
+                                          child: SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                        )
+                                      : done
                                       ? const Padding(
                                           padding: EdgeInsets.all(10),
-                                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                            Icon(Icons.check, color: Colors.green, size: 18),
-                                            Text(' Importée'),
-                                          ]),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.check,
+                                                color: Colors.green,
+                                                size: 18,
+                                              ),
+                                              Text(' Importée'),
+                                            ],
+                                          ),
                                         )
                                       : TextButton.icon(
-                                          icon: const Icon(Icons.download, size: 18),
+                                          icon: const Icon(
+                                            Icons.download,
+                                            size: 18,
+                                          ),
                                           label: const Text('Importer'),
                                           onPressed: () => _import(m),
                                         ),
+                                ),
+                              ],
                             ),
-                          ]),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ]),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -45,10 +45,18 @@ dependencies:
   intl: ^0.20.3
   flutter_localizations:
     sdk: flutter
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
   wakelock_plus: ^1.8.2
+  geolocator: ^13.0.2
+  geofence_service: ^6.0.0+1
+  flutter_local_notifications: ^23.0.4
+  shared_preferences: ^2.3.3
+  sensors_plus: ^6.1.1
   image_picker: ^1.2.4
   path_provider: ^2.1.6
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

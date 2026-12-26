@@ -1,6 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../models/store.dart';
+import '../../models/store.dart';
 
 /// Data-access object for the `stores` table.
 ///
@@ -19,18 +19,18 @@ class StoreDao {
 
   /// Update all mutable columns of an existing store.
   Future<void> update(Store store) => _db.update(
-        'stores',
-        store.toMap()..remove('id'),
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [store.id, store.userId],
-      );
+    'stores',
+    store.toMap()..remove('id'),
+    where: 'id = ? AND user_id = ?',
+    whereArgs: [store.id, store.userId],
+  );
 
   /// Hard-delete a store row (cascade deletes aisles + prices via FK).
   Future<void> delete(int id, int userId) => _db.delete(
-        'stores',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, userId],
-      );
+    'stores',
+    where: 'id = ? AND user_id = ?',
+    whereArgs: [id, userId],
+  );
 
   /// Set or clear the favorite flag for a store.
   Future<void> setFavorite(int id, int userId, {required bool isFavorite}) =>
@@ -40,6 +40,13 @@ class StoreDao {
         where: 'id = ? AND user_id = ?',
         whereArgs: [id, userId],
       );
+
+  /// Atomically increment `visit_count` by 1 for [id] scoped to [userId].
+  Future<void> incrementVisitCount(int id, int userId) => _db.rawUpdate(
+    'UPDATE stores SET visit_count = visit_count + 1 '
+    'WHERE id = ? AND user_id = ?',
+    [id, userId],
+  );
 
   // ── Reads ──────────────────────────────────────────────────────────────────
 

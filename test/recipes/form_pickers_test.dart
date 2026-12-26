@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:panier_malin/core/database/app_database.dart';
@@ -23,8 +23,11 @@ void main() {
     expect(validateDecimal(''), isNull);
   });
 
-  Widget host(TextEditingController c, List<ComboOption> options) => MaterialApp(
-        home: Scaffold(body: ComboTextField(controller: c, options: options, label: 'Unité')),
+  Widget host(TextEditingController c, List<ComboOption> options) =>
+      MaterialApp(
+        home: Scaffold(
+          body: ComboTextField(controller: c, options: options, label: 'Unité'),
+        ),
       );
 
   testWidgets('combo : choisir dans la liste', (tester) async {
@@ -48,53 +51,79 @@ void main() {
     expect(find.text('g — gramme'), findsOneWidget);
   });
 
-  testWidgets('formulaire : quantité avec virgule + unité de la liste enregistrées', (tester) async {
-    sqfliteFfiInit();
-    late RecipeService service;
-    await tester.runAsync(() async {
-      await initializeDateFormatting('fr_FR');
-      final db = await AppDatabase.open(factory: databaseFactoryFfi, path: inMemoryDatabasePath);
-      service = RecipesModule.createService(
-        db: db,
-        stock: DemoStockGateway(),
-        household: DemoHouseholdGateway(),
-        shopping: DemoShoppingGateway(),
+  testWidgets(
+    'formulaire : quantité avec virgule + unité de la liste enregistrées',
+    (tester) async {
+      sqfliteFfiInit();
+      late RecipeService service;
+      await tester.runAsync(() async {
+        await initializeDateFormatting('fr_FR');
+        final db = await AppDatabase.open(
+          factory: databaseFactoryFfi,
+          path: inMemoryDatabasePath,
+        );
+        service = RecipesModule.createService(
+          db: db,
+          stock: DemoStockGateway(),
+          household: DemoHouseholdGateway(),
+          shopping: DemoShoppingGateway(),
+        );
+      });
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        Provider<RecipeService>.value(
+          value: service,
+          child: const MaterialApp(home: RecipeEditScreen()),
+        ),
       );
-    });
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.5;
-    addTearDown(tester.view.reset);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
 
-    await tester.pumpWidget(Provider<RecipeService>.value(
-      value: service,
-      child: const MaterialApp(home: RecipeEditScreen()),
-    ));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pump();
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Titre *'),
+        'Riz test',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Catégorie'),
+        'Plat',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Ingrédient 1'),
+        'Riz',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Quantité'),
+        '1,5',
+      );
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Titre *'), 'Riz test');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Catégorie'), 'Plat');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Ingrédient 1'), 'Riz');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Quantité'), '1,5');
+      // Unité choisie dans la liste.
+      await tester.tap(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, 'Unité'),
+          matching: find.byTooltip('Choisir dans la liste'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('kg — kilogramme'));
+      await tester.pumpAndSettle();
 
-    // Unité choisie dans la liste.
-    await tester.tap(find.descendant(
-      of: find.widgetWithText(TextFormField, 'Unité'),
-      matching: find.byTooltip('Choisir dans la liste'),
-    ));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('kg — kilogramme'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      await tester.pump();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
-    await tester.pump();
-
-    final saved = await tester.runAsync(() => service.recipes());
-    final r = saved!.single;
-    expect(r.title, 'Riz test');
-    expect(r.category, 'Plat');
-    expect(r.ingredients.single.quantity, 1.5);
-    expect(r.ingredients.single.unit, 'kg');
-  });
+      final saved = await tester.runAsync(() => service.recipes());
+      final r = saved!.single;
+      expect(r.title, 'Riz test');
+      expect(r.category, 'Plat');
+      expect(r.ingredients.single.quantity, 1.5);
+      expect(r.ingredients.single.unit, 'kg');
+    },
+  );
 }

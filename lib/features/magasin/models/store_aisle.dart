@@ -15,27 +15,22 @@ class StoreAisle {
   // ── Serialization ──────────────────────────────────────────────────────────
 
   factory StoreAisle.fromMap(Map<String, dynamic> m) => StoreAisle(
-        id: m['id'] as int?,
-        storeId: m['store_id'] as int,
-        name: m['name'] as String,
-        sortOrder: m['sort_order'] as int,
-      );
+    id: m['id'] as int?,
+    storeId: m['store_id'] as int,
+    name: m['name'] as String,
+    sortOrder: m['sort_order'] as int,
+  );
 
   Map<String, dynamic> toMap() => {
-        if (id != null) 'id': id,
-        'store_id': storeId,
-        'name': name,
-        'sort_order': sortOrder,
-      };
+    if (id != null) 'id': id,
+    'store_id': storeId,
+    'name': name,
+    'sort_order': sortOrder,
+  };
 
   // ── copyWith ───────────────────────────────────────────────────────────────
 
-  StoreAisle copyWith({
-    int? id,
-    int? storeId,
-    String? name,
-    int? sortOrder,
-  }) =>
+  StoreAisle copyWith({int? id, int? storeId, String? name, int? sortOrder}) =>
       StoreAisle(
         id: id ?? this.id,
         storeId: storeId ?? this.storeId,

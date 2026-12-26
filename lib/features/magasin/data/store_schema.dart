@@ -32,6 +32,8 @@ class StoreSchema {
         osm_id               TEXT,
         source               TEXT    NOT NULL DEFAULT 'manual'
                              CHECK (source IN ('manual','osm')),
+        visit_count          INTEGER NOT NULL DEFAULT 0
+                             CHECK (visit_count >= 0),
         created_at           TEXT    NOT NULL
       )''');
     await db.execute('CREATE INDEX idx_stores_user ON stores(user_id)');
@@ -76,6 +78,14 @@ class StoreSchema {
   /// Called by AppDatabase._onUpgrade.  Add `if (from < N)` blocks here when
   /// a new migration is needed.  Never mutate a shipped version.
   static Future<void> upgrade(DatabaseExecutor db, int from, int to) async {
-    // No migration yet — version 1.
+    if (from < 3) {
+      final cols = await db.rawQuery('PRAGMA table_info(stores)');
+      final hasVisitCount = cols.any((c) => c['name'] == 'visit_count');
+      if (!hasVisitCount) {
+        await db.execute(
+          'ALTER TABLE stores ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0',
+        );
+      }
+    }
   }
 }

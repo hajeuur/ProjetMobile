@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -18,23 +18,108 @@ class ComboOption {
   final String label;
 }
 
-List<ComboOption> _numbers(Iterable<num> values, [String suffix = '']) =>
-    [for (final v in values) ComboOption(formatDecimal(v.toDouble()), '${formatDecimal(v.toDouble())}$suffix')];
+List<ComboOption> _numbers(Iterable<num> values, [String suffix = '']) => [
+  for (final v in values)
+    ComboOption(
+      formatDecimal(v.toDouble()),
+      '${formatDecimal(v.toDouble())}$suffix',
+    ),
+];
 
 /// Temps de préparation (minutes).
-final prepTimeOptions = _numbers(const [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 105, 120, 150, 180, 240], ' min');
+final prepTimeOptions = _numbers(const [
+  5,
+  10,
+  15,
+  20,
+  25,
+  30,
+  35,
+  40,
+  45,
+  50,
+  60,
+  75,
+  90,
+  105,
+  120,
+  150,
+  180,
+  240,
+], ' min');
 
 /// Durée d'une étape (minutes).
-final stepMinuteOptions =
-    _numbers(const [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 25, 30, 35, 40, 45, 50, 60, 75, 90, 120, 150, 180], ' min');
+final stepMinuteOptions = _numbers(const [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  10,
+  12,
+  15,
+  20,
+  25,
+  30,
+  35,
+  40,
+  45,
+  50,
+  60,
+  75,
+  90,
+  120,
+  150,
+  180,
+], ' min');
 
 /// Calories par portion : de 50 à 1500 kcal, par pas de 10.
-final calorieOptions = _numbers([for (var k = 50; k <= 1500; k += 10) k], ' kcal');
+final calorieOptions = _numbers([
+  for (var k = 50; k <= 1500; k += 10) k,
+], ' kcal');
 
 /// Quantités d'un ingrédient (avec les fractions courantes).
 final quantityOptions = _numbers(const [
-  0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 125, 150, 200, 250, 300,
-  400, 500, 600, 750, 800, 1000, 1500, 2000,
+  0.25,
+  0.5,
+  0.75,
+  1,
+  1.5,
+  2,
+  2.5,
+  3,
+  4,
+  5,
+  6,
+  8,
+  10,
+  12,
+  15,
+  20,
+  25,
+  30,
+  40,
+  50,
+  60,
+  75,
+  80,
+  100,
+  125,
+  150,
+  200,
+  250,
+  300,
+  400,
+  500,
+  600,
+  750,
+  800,
+  1000,
+  1500,
+  2000,
 ]);
 
 /// Unités reconnues par les conversions du stock et des calories
@@ -60,14 +145,27 @@ const unitOptions = [
 /// Catégories proposées même si aucune recette ne les utilise encore.
 /// « Breakfast » est la valeur utilisée par TheMealDB et reconnue par le menu
 /// automatique pour les petits-déjeuners.
-const baseCategories = ['Plat', 'Entrée', 'Soupe', 'Salade', 'Breakfast', 'Dessert', 'Boisson'];
+const baseCategories = [
+  'Plat',
+  'Entrée',
+  'Soupe',
+  'Salade',
+  'Breakfast',
+  'Dessert',
+  'Boisson',
+];
 
 /// Catégories de base + celles déjà utilisées par les recettes de l'utilisateur
 /// (ex. catégories TheMealDB), triées.
 List<ComboOption> categoryOptions(Iterable<String> used) {
-  final all = <String>{...baseCategories, ...used.where((c) => c.trim().isNotEmpty)}.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-  return [for (final c in all) ComboOption(c, c == 'Breakfast' ? 'Breakfast (petit-déjeuner)' : c)];
+  final all = <String>{
+    ...baseCategories,
+    ...used.where((c) => c.trim().isNotEmpty),
+  }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  return [
+    for (final c in all)
+      ComboOption(c, c == 'Breakfast' ? 'Breakfast (petit-déjeuner)' : c),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -75,7 +173,8 @@ List<ComboOption> categoryOptions(Iterable<String> used) {
 // ---------------------------------------------------------------------------
 
 /// Lit « 320,5 » ou « 320.5 ».
-double? parseDecimal(String s) => double.tryParse(s.trim().replaceAll(',', '.'));
+double? parseDecimal(String s) =>
+    double.tryParse(s.trim().replaceAll(',', '.'));
 
 /// Lit un entier (« 30 », « 30,0 » acceptés ; « 30,5 » refusé).
 int? parseWhole(String s) {
@@ -85,15 +184,25 @@ int? parseWhole(String s) {
 
 /// Affiche une valeur décimale avec une virgule, sans « ,0 » inutile.
 String formatDecimal(double v) {
-  final s = v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
+  final s = v == v.roundToDouble()
+      ? v.round().toString()
+      : v.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '');
   return s.replaceAll('.', ',');
 }
 
 String? validateDecimal(String? v) =>
-    (v != null && v.trim().isNotEmpty && (parseDecimal(v) == null || parseDecimal(v)! < 0)) ? 'Nombre invalide' : null;
+    (v != null &&
+        v.trim().isNotEmpty &&
+        (parseDecimal(v) == null || parseDecimal(v)! < 0))
+    ? 'Nombre invalide'
+    : null;
 
 String? validateWhole(String? v) =>
-    (v != null && v.trim().isNotEmpty && (parseWhole(v) == null || parseWhole(v)! < 0)) ? 'Nombre entier' : null;
+    (v != null &&
+        v.trim().isNotEmpty &&
+        (parseWhole(v) == null || parseWhole(v)! < 0))
+    ? 'Nombre entier'
+    : null;
 
 // ---------------------------------------------------------------------------
 // Champ « combo » : on tape OU on choisit dans la liste
@@ -131,11 +240,15 @@ class ComboTextField extends StatelessWidget {
   int _currentIndex() {
     final text = controller.text.trim();
     if (text.isEmpty) return -1;
-    final exact = options.indexWhere((o) => o.value.toLowerCase() == text.toLowerCase());
+    final exact = options.indexWhere(
+      (o) => o.value.toLowerCase() == text.toLowerCase(),
+    );
     if (exact >= 0) return exact;
     final n = parseDecimal(text);
     if (n == null) return -1;
-    final i = options.indexWhere((o) => (parseDecimal(o.value) ?? double.negativeInfinity) >= n);
+    final i = options.indexWhere(
+      (o) => (parseDecimal(o.value) ?? double.negativeInfinity) >= n,
+    );
     return i < 0 ? options.length - 1 : i;
   }
 
@@ -148,27 +261,35 @@ class ComboTextField extends StatelessWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(label, style: Theme.of(c).textTheme.titleMedium),
-          ),
-          Flexible(
-            child: ListView.builder(
-              shrinkWrap: true,
-              controller: ScrollController(initialScrollOffset: ((current - 2).clamp(0, options.length)) * itemHeight),
-              itemExtent: itemHeight,
-              itemCount: options.length,
-              itemBuilder: (c, k) => ListTile(
-                title: Text(options[k].label),
-                selected: options[k].value.toLowerCase() == text,
-                onTap: () => Navigator.pop(c, options[k].value),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(label, style: Theme.of(c).textTheme.titleMedium),
+            ),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                controller: ScrollController(
+                  initialScrollOffset:
+                      ((current - 2).clamp(0, options.length)) * itemHeight,
+                ),
+                itemExtent: itemHeight,
+                itemCount: options.length,
+                itemBuilder: (c, k) => ListTile(
+                  title: Text(options[k].label),
+                  selected: options[k].value.toLowerCase() == text,
+                  onTap: () => Navigator.pop(c, options[k].value),
+                ),
               ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
     if (picked != null) controller.text = picked;
@@ -176,28 +297,32 @@ class ComboTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        textCapitalization: textCapitalization,
-        validator: validator,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: helperText,
-          suffixText: suffixText,
-          isDense: dense,
-          border: dense ? null : const OutlineInputBorder(),
-          suffixIconConstraints: dense ? const BoxConstraints(minWidth: 28, minHeight: 28) : null,
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.arrow_drop_down_circle_outlined),
-            iconSize: dense ? 20 : 24,
-            padding: dense ? EdgeInsets.zero : const EdgeInsets.all(8),
-            constraints: dense ? const BoxConstraints(minWidth: 28, minHeight: 28) : null,
-            visualDensity: dense ? VisualDensity.compact : null,
-            tooltip: 'Choisir dans la liste',
-            onPressed: () => _openList(context),
-          ),
-        ),
-      );
+    controller: controller,
+    keyboardType: keyboardType,
+    textCapitalization: textCapitalization,
+    validator: validator,
+    decoration: InputDecoration(
+      labelText: label,
+      helperText: helperText,
+      suffixText: suffixText,
+      isDense: dense,
+      border: dense ? null : const OutlineInputBorder(),
+      suffixIconConstraints: dense
+          ? const BoxConstraints(minWidth: 28, minHeight: 28)
+          : null,
+      suffixIcon: IconButton(
+        icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+        iconSize: dense ? 20 : 24,
+        padding: dense ? EdgeInsets.zero : const EdgeInsets.all(8),
+        constraints: dense
+            ? const BoxConstraints(minWidth: 28, minHeight: 28)
+            : null,
+        visualDensity: dense ? VisualDensity.compact : null,
+        tooltip: 'Choisir dans la liste',
+        onPressed: () => _openList(context),
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -214,36 +339,53 @@ Future<String?> pickRecipePhoto(BuildContext context) async {
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(
-          leading: const Icon(Icons.photo_library),
-          title: Text(Platform.isAndroid || Platform.isIOS ? 'Choisir dans la galerie' : 'Choisir une image sur l\'ordinateur'),
-          onTap: () => Navigator.pop(c, ImageSource.gallery),
-        ),
-        ListTile(
-          leading: const Icon(Icons.photo_camera),
-          title: const Text('Prendre une photo'),
-          subtitle: canUseCamera ? null : const Text('Pas d\'appareil photo sur cet appareil'),
-          enabled: canUseCamera,
-          onTap: () => Navigator.pop(c, ImageSource.camera),
-        ),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_library),
+            title: Text(
+              Platform.isAndroid || Platform.isIOS
+                  ? 'Choisir dans la galerie'
+                  : 'Choisir une image sur l\'ordinateur',
+            ),
+            onTap: () => Navigator.pop(c, ImageSource.gallery),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_camera),
+            title: const Text('Prendre une photo'),
+            subtitle: canUseCamera
+                ? null
+                : const Text('Pas d\'appareil photo sur cet appareil'),
+            enabled: canUseCamera,
+            onTap: () => Navigator.pop(c, ImageSource.camera),
+          ),
+        ],
+      ),
     ),
   );
   if (source == null) return null;
 
   try {
-    final file = await picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
+    final file = await picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
     if (file == null) return null;
-    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}recipe_photos');
+    final dir = Directory(
+      '${(await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}recipe_photos',
+    );
     await dir.create(recursive: true);
     final dot = file.name.lastIndexOf('.');
     final ext = dot >= 0 ? file.name.substring(dot) : '.jpg';
-    final target = '${dir.path}${Platform.pathSeparator}${DateTime.now().millisecondsSinceEpoch}$ext';
+    final target =
+        '${dir.path}${Platform.pathSeparator}${DateTime.now().millisecondsSinceEpoch}$ext';
     await file.saveTo(target);
     return target;
   } catch (e) {
-    if (context.mounted) showSnack(context, 'Impossible de récupérer la photo : $e');
+    if (context.mounted)
+      showSnack(context, 'Impossible de récupérer la photo : $e');
     return null;
   }
 }
@@ -258,27 +400,32 @@ class PhotoField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final has = photo != null && photo!.isNotEmpty;
-    return Row(children: [
-      RecipeImage(photo, size: 96),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FilledButton.tonalIcon(
-            icon: const Icon(Icons.add_a_photo),
-            label: Text(has ? 'Changer la photo' : 'Ajouter une photo'),
-            onPressed: () async {
-              final p = await pickRecipePhoto(context);
-              if (p != null) onChanged(p);
-            },
+    return Row(
+      children: [
+        RecipeImage(photo, size: 96),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.add_a_photo),
+                label: Text(has ? 'Changer la photo' : 'Ajouter une photo'),
+                onPressed: () async {
+                  final p = await pickRecipePhoto(context);
+                  if (p != null) onChanged(p);
+                },
+              ),
+              if (has)
+                TextButton.icon(
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Retirer la photo'),
+                  onPressed: () => onChanged(null),
+                ),
+            ],
           ),
-          if (has)
-            TextButton.icon(
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Retirer la photo'),
-              onPressed: () => onChanged(null),
-            ),
-        ]),
-      ),
-    ]);
+        ),
+      ],
+    );
   }
 }

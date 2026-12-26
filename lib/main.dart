@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/database/app_database.dart';
@@ -25,7 +26,11 @@ Future<void> main() async {
     shopping: DemoShoppingGateway(),
   );
   await seedDemoRecipesIfEmpty(service.repository, household.currentUserId);
-  await seedDemoMealHistory(service.repository, household.currentUserId, DateTime.now());
+  await seedDemoMealHistory(
+    service.repository,
+    household.currentUserId,
+    DateTime.now(),
+  );
 
   runApp(PanierMalinApp(service: service));
 }
@@ -46,9 +51,15 @@ class PanierMalinApp extends StatelessWidget {
         locale: const Locale('fr', 'FR'),
         supportedLocales: const [Locale('fr', 'FR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed), useMaterial3: true),
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: seed),
+          useMaterial3: true,
+        ),
         darkTheme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: seed,
+            brightness: Brightness.dark,
+          ),
           useMaterial3: true,
         ),
         themeMode: ThemeMode.system,

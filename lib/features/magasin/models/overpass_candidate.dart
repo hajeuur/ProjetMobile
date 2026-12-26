@@ -23,17 +23,17 @@ class OverpassCandidate {
 
   /// Convert to a [Store] ready for insertion (without an [id]).
   Store toStore({required int userId}) => Store(
-        userId: userId,
-        name: name,
-        type: type,
-        latitude: latitude,
-        longitude: longitude,
-        address: address,
-        openingHours: openingHours,
-        osmId: osmId,
-        source: StoreSource.osm,
-        createdAt: DateTime.now().toIso8601String(),
-      );
+    userId: userId,
+    name: name,
+    type: type,
+    latitude: latitude,
+    longitude: longitude,
+    address: address,
+    openingHours: openingHours,
+    osmId: osmId,
+    source: StoreSource.osm,
+    createdAt: DateTime.now().toIso8601String(),
+  );
 
   @override
   String toString() =>

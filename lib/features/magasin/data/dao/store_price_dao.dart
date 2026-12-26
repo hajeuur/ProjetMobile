@@ -17,11 +17,11 @@ class PricePoint {
   final String recordedAt; // ISO-8601
 
   factory PricePoint.fromMap(Map<String, dynamic> m) => PricePoint(
-        storeId: m['store_id'] as int,
-        productId: m['product_id'] as int,
-        price: (m['price'] as num).toDouble(),
-        recordedAt: m['recorded_at'] as String,
-      );
+    storeId: m['store_id'] as int,
+    productId: m['product_id'] as int,
+    price: (m['price'] as num).toDouble(),
+    recordedAt: m['recorded_at'] as String,
+  );
 }
 
 /// Data-access object for the `store_prices` table.
@@ -37,18 +37,15 @@ class StorePriceDao {
 
   /// Update price and recorded_at of an existing record.
   Future<void> update(StorePrice price) => _db.update(
-        'store_prices',
-        {'price': price.price, 'recorded_at': price.recordedAt},
-        where: 'id = ?',
-        whereArgs: [price.id],
-      );
+    'store_prices',
+    {'price': price.price, 'recorded_at': price.recordedAt},
+    where: 'id = ?',
+    whereArgs: [price.id],
+  );
 
   /// Delete a price record by id.
-  Future<void> delete(int id) => _db.delete(
-        'store_prices',
-        where: 'id = ?',
-        whereArgs: [id],
-      );
+  Future<void> delete(int id) =>
+      _db.delete('store_prices', where: 'id = ?', whereArgs: [id]);
 
   // ── Reads ──────────────────────────────────────────────────────────────────
 

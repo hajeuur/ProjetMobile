@@ -13,8 +13,8 @@ class AppDatabase {
   AppDatabase._();
 
   static const fileName = 'panier_malin.db';
-  // Bump version to 2 when integrating StoreSchema into an existing DB.
-  static const version = 2;
+  // Bump version to 3 for StoreSchema visit_count migration.
+  static const version = 3;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
