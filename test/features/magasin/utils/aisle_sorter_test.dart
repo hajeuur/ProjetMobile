@@ -182,5 +182,103 @@ void main() {
       expect(detailed[3].matchedAisle, isNull);
       expect(detailed[4].matchedAisle, isNull);
     });
+
+    test(
+      'respects matching priority: aisleHint > defaultAisle > category > label',
+      () {
+        const items = [
+          ShoppingItemSummary(
+            id: 1,
+            productId: 1,
+            label: 'Tomates',
+            quantity: 1,
+            aisleHint: 'Huiles & Condiments',
+          ),
+          ShoppingItemSummary(
+            id: 2,
+            productId: 2,
+            label: 'Tomates',
+            quantity: 1,
+          ),
+        ];
+        const products = {
+          1: ProductSummary(
+            id: 1,
+            name: 'Tomates',
+            category: 'Fruits & Légumes',
+            defaultAisle: 'Boulangerie',
+          ),
+          2: ProductSummary(
+            id: 2,
+            name: 'Tomates',
+            category: 'Fruits & Légumes',
+            defaultAisle: 'Boulangerie',
+          ),
+        };
+
+        final detailed = AisleSorter().sortDetailed(
+          items: items,
+          aisles: aisles,
+          productsById: products,
+        );
+        expect(detailed[0].item.id, 2);
+        expect(detailed[0].matchedAisle?.name, 'Boulangerie');
+        expect(detailed[1].item.id, 1);
+        expect(detailed[1].matchedAisle?.name, 'Huiles & Condiments');
+      },
+    );
+
+    test('matches multi-word labels via token overlap', () {
+      const storeAisles = [
+        StoreAisle(
+          id: 1,
+          storeId: 1,
+          name: 'Boulangerie Artisanale',
+          sortOrder: 0,
+        ),
+        StoreAisle(id: 2, storeId: 1, name: 'Rayon Beauté', sortOrder: 1),
+      ];
+      const items = [
+        ShoppingItemSummary(id: 1, productId: 1, label: 'Pile AA', quantity: 1),
+        ShoppingItemSummary(
+          id: 2,
+          productId: 2,
+          label: 'Farine artisanale',
+          quantity: 1,
+        ),
+      ];
+
+      final detailed = AisleSorter().sortDetailed(
+        items: items,
+        aisles: storeAisles,
+      );
+      expect(detailed[0].item.id, 2);
+      expect(detailed[0].matchedAisle?.name, 'Boulangerie Artisanale');
+      expect(detailed[1].item.id, 1);
+      expect(detailed[1].matchedAisle, isNull);
+    });
+
+    test('ignores short (< 3 chars) tokens in substring matching', () {
+      const storeAisles = [
+        StoreAisle(id: 1, storeId: 1, name: 'Rayon de Beauté', sortOrder: 0),
+      ];
+      const items = [
+        ShoppingItemSummary(id: 1, productId: 1, label: 'de', quantity: 1),
+      ];
+
+      final detailed = AisleSorter().sortDetailed(
+        items: items,
+        aisles: storeAisles,
+      );
+      expect(detailed.single.matchedAisle, isNull);
+    });
+
+    test('normalizes French diacritics and punctuation', () {
+      expect(
+        AisleSorter.normalize('  Fruits & Légumes — À la carte!  '),
+        'fruits legumes a la carte',
+      );
+      expect(AisleSorter.normalize('   '), '');
+    });
   });
 }

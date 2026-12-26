@@ -106,10 +106,62 @@ void main() {
   group('GeoMath.formatDistance', () {
     test('formats meters below 1000 m', () {
       expect(GeoMath.formatDistance(249.6), '250 m');
+      expect(GeoMath.formatDistance(0.0), '0 m');
     });
 
     test('formats kilometers at or above 1000 m', () {
+      expect(GeoMath.formatDistance(1000.0), '1.0 km');
       expect(GeoMath.formatDistance(1460.0), '1.5 km');
+    });
+  });
+
+  group('GeoMath — additional edge cases', () {
+    test('normalizeDegrees wraps negative and >= 360 angles into [0, 360)', () {
+      expect(GeoMath.normalizeDegrees(-90.0), closeTo(270.0, 1e-6));
+      expect(GeoMath.normalizeDegrees(-360.0), closeTo(0.0, 1e-6));
+      expect(GeoMath.normalizeDegrees(360.0), closeTo(0.0, 1e-6));
+      expect(GeoMath.normalizeDegrees(725.0), closeTo(5.0, 1e-6));
+    });
+
+    test('magnetometerHeadingDegrees maps cardinal axes correctly', () {
+      expect(GeoMath.magnetometerHeadingDegrees(0.0, 1.0), closeTo(0.0, 1e-6));
+      expect(
+        GeoMath.magnetometerHeadingDegrees(-1.0, 0.0),
+        closeTo(90.0, 1e-6),
+      );
+      expect(
+        GeoMath.magnetometerHeadingDegrees(0.0, -1.0),
+        closeTo(180.0, 1e-6),
+      );
+      expect(
+        GeoMath.magnetometerHeadingDegrees(1.0, 0.0),
+        closeTo(270.0, 1e-6),
+      );
+    });
+
+    test('lowPassFilterAngleDegrees respects alpha=0 and alpha=1', () {
+      expect(
+        GeoMath.lowPassFilterAngleDegrees(45.0, 120.0, alpha: 0.0),
+        closeTo(45.0, 1e-6),
+      );
+      expect(
+        GeoMath.lowPassFilterAngleDegrees(45.0, 120.0, alpha: 1.0),
+        closeTo(120.0, 1e-6),
+      );
+    });
+
+    test('relativeArrowAngleRadians handles target 90 deg left', () {
+      expect(
+        GeoMath.relativeArrowAngleRadians(280.0, 10.0),
+        closeTo(-math.pi / 2.0, 1e-6),
+      );
+    });
+
+    test('isMagneticSignalUnstable checks exact 20 and 75 uT boundaries', () {
+      expect(GeoMath.isMagneticSignalUnstable(20.0, 0.0, 0.0), isFalse);
+      expect(GeoMath.isMagneticSignalUnstable(75.0, 0.0, 0.0), isFalse);
+      expect(GeoMath.isMagneticSignalUnstable(19.9, 0.0, 0.0), isTrue);
+      expect(GeoMath.isMagneticSignalUnstable(75.1, 0.0, 0.0), isTrue);
     });
   });
 }

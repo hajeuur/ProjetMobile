@@ -141,7 +141,10 @@ class StoreListViewModel extends ChangeNotifier {
         );
         final costs = <int, double>{};
         for (final r in rankings) {
-          if (r.store.id != null) {
+          final hasExactPrice = r.pricedItems.any(
+            (p) => p.status == BasketPriceStatus.exact,
+          );
+          if (r.store.id != null && hasExactPrice) {
             costs[r.store.id!] = r.itemsCost;
           }
         }

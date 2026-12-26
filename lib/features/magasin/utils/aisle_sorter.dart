@@ -171,7 +171,7 @@ class AisleSorter {
     // Substring match (either direction, ignoring very short tokens).
     for (final aisle in aisles) {
       if (aisle.normalizedName.isEmpty) continue;
-      if (aisle.normalizedName.contains(norm) ||
+      if ((norm.length >= 3 && aisle.normalizedName.contains(norm)) ||
           (aisle.normalizedName.length >= 3 &&
               norm.contains(aisle.normalizedName))) {
         return aisle;

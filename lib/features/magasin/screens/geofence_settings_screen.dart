@@ -124,30 +124,31 @@ class _PermissionStatusTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final (label, color, icon) = switch (vm.permissionState) {
       GeofencePermissionState.granted => (
         MagasinStrings.geofencePermGranted,
-        Colors.green,
+        colors.primary,
         Icons.check_circle_outline,
       ),
       GeofencePermissionState.foregroundOnly => (
         MagasinStrings.geofencePermForegroundOnly,
-        Colors.orange,
+        colors.tertiary,
         Icons.warning_amber_outlined,
       ),
       GeofencePermissionState.denied => (
         MagasinStrings.geofencePermDenied,
-        Colors.red,
+        colors.error,
         Icons.cancel_outlined,
       ),
       GeofencePermissionState.permanentlyDenied => (
         MagasinStrings.geofencePermPermanentlyDenied,
-        Colors.red,
+        colors.error,
         Icons.block_outlined,
       ),
       GeofencePermissionState.unknown => (
         MagasinStrings.geofencePermUnknown,
-        Colors.grey,
+        colors.outline,
         Icons.help_outline,
       ),
     };
@@ -166,6 +167,7 @@ class _ErrorTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final errorColor = Theme.of(context).colorScheme.error;
     final msg = error == 'location_service_disabled'
         ? MagasinStrings.geofenceLocationServiceOff
         : MagasinStrings.geofenceGenericError;
@@ -174,10 +176,10 @@ class _ErrorTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.red),
+          Icon(Icons.error_outline, color: errorColor),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(msg, style: const TextStyle(color: Colors.red)),
+            child: Text(msg, style: TextStyle(color: errorColor)),
           ),
         ],
       ),
@@ -188,16 +190,17 @@ class _ErrorTile extends StatelessWidget {
 class _ForegroundOnlyWarning extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final warnColor = Theme.of(context).colorScheme.tertiary;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          const Icon(Icons.warning_amber, color: Colors.orange),
+          Icon(Icons.warning_amber, color: warnColor),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               MagasinStrings.geofenceForegroundOnlyWarning,
-              style: const TextStyle(color: Colors.orange),
+              style: TextStyle(color: warnColor),
             ),
           ),
         ],

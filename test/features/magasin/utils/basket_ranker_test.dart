@@ -251,4 +251,137 @@ void main() {
       });
     }
   });
+
+  group('BasketRanker — edge cases', () {
+    test('skips items with quantity <= 0', () {
+      final result = ranker.rank(
+        items: const [
+          BasketItem(productId: 1, quantity: 0, label: 'Zero'),
+          BasketItem(productId: 2, quantity: -2, label: 'Negative'),
+          BasketItem(productId: 3, quantity: 1, label: 'Valid'),
+        ],
+        stores: [_store(1, 'Store')],
+        latestPrices: {
+          1: {3: _price(1, 3, 2.500)},
+        },
+        now: now,
+      );
+
+      expect(result.single.itemsCost, closeTo(2.500, 1e-6));
+      expect(result.single.pricedItems, hasLength(1));
+      expect(result.single.missingItems, isEmpty);
+    });
+
+    test('tie-breaks by fewer missingItems, fewer estimatedCount, shorter distance', () {
+      final result = ranker.rank(
+        items: const [
+          BasketItem(productId: 1, quantity: 1, label: 'A'),
+          BasketItem(productId: 2, quantity: 1, label: 'B'),
+        ],
+        stores: [
+          _store(1, 'AllExactFar', lat: 36.8500, lon: 10.1815),
+          _store(2, 'OneEstimatedNear', lat: 36.8065, lon: 10.1815),
+          _store(3, 'AllExactNear', lat: 36.8065, lon: 10.1815),
+        ],
+        latestPrices: {
+          1: {1: _price(1, 1, 1.000), 2: _price(1, 2, 1.000)},
+          2: {
+            1: _price(2, 1, 1.000),
+          }, // product 2 estimated as 1.000 -> total 2.000
+          3: {1: _price(3, 1, 1.000), 2: _price(3, 2, 1.000)},
+        },
+        userPosition: userPos,
+        travelCoefficientOverride: 0.0,
+        now: now,
+      );
+
+      expect(result.map((r) => r.store.id).toList(), [3, 1, 2]);
+    });
+
+    test('stale threshold boundary (90 days fresh vs 91 days stale) and invalid date', () {
+      final exact90 = now.subtract(const Duration(days: 90)).toIso8601String();
+      final day91 = now.subtract(const Duration(days: 91)).toIso8601String();
+      final result = ranker.rank(
+        items: const [
+          BasketItem(productId: 1, quantity: 1, label: 'Exact90'),
+          BasketItem(productId: 2, quantity: 1, label: 'Day91'),
+          BasketItem(productId: 3, quantity: 1, label: 'BadDate'),
+        ],
+        stores: [_store(1, 'Store')],
+        latestPrices: {
+          1: {
+            1: _price(1, 1, 1.000, recordedAt: exact90),
+            2: _price(1, 2, 1.000, recordedAt: day91),
+            3: _price(1, 3, 1.000, recordedAt: 'not-a-date'),
+          },
+        },
+        now: now,
+      );
+
+      expect(result.single.staleCount, 1);
+      expect(result.single.pricedItems[0].isStale, isFalse);
+      expect(result.single.pricedItems[1].isStale, isTrue);
+      expect(result.single.pricedItems[2].isStale, isFalse);
+    });
+
+    test(
+      'estimated item is stale only when all other store prices are stale',
+      () {
+        final fresh = now.subtract(const Duration(days: 5)).toIso8601String();
+        final old = now.subtract(const Duration(days: 120)).toIso8601String();
+        final result = ranker.rank(
+          items: const [
+            BasketItem(productId: 1, quantity: 1, label: 'Mixed'),
+            BasketItem(productId: 2, quantity: 1, label: 'AllOld'),
+          ],
+          stores: [
+            _store(1, 'Target'),
+            _store(2, 'OtherA'),
+            _store(3, 'OtherB'),
+          ],
+          latestPrices: {
+            1: const {},
+            2: {
+              1: _price(2, 1, 2.000, recordedAt: fresh),
+              2: _price(2, 2, 3.000, recordedAt: old),
+            },
+            3: {
+              1: _price(3, 1, 4.000, recordedAt: old),
+              2: _price(3, 2, 5.000, recordedAt: old),
+            },
+          },
+          now: now,
+        );
+
+        final target = result.firstWhere((r) => r.store.id == 1);
+        expect(target.staleCount, 1);
+        expect(target.pricedItems[0].isStale, isFalse);
+        expect(target.pricedItems[1].isStale, isTrue);
+      },
+    );
+
+    test('handles unsaved store with null id safely', () {
+      const unsaved = Store(
+        userId: 1,
+        name: 'Unsaved',
+        type: StoreType.grocery,
+        latitude: 36.8,
+        longitude: 10.1,
+        createdAt: '2026-11-28T10:00:00.000',
+      );
+      final result = ranker.rank(
+        items: const [BasketItem(productId: 1, quantity: 1, label: 'Lait')],
+        stores: [unsaved, _store(1, 'Saved')],
+        latestPrices: {
+          1: {1: _price(1, 1, 1.350)},
+        },
+        now: now,
+      );
+
+      expect(result, hasLength(2));
+      final unsavedResult = result.firstWhere((r) => r.store.id == null);
+      expect(unsavedResult.estimatedCount, 1);
+      expect(unsavedResult.itemsCost, closeTo(1.350, 1e-6));
+    });
+  });
 }

@@ -189,4 +189,50 @@ void main() {
       expect(vmWithGps.stores.first.name, 'Alpha Super');
     });
   });
+
+  testWidgets('places unpriced stores after priced stores in averageBasket', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final priced = await service.createStore(
+        const Store(
+          userId: 1,
+          name: 'Zebra Priced',
+          type: StoreType.market,
+          latitude: 36.8065,
+          longitude: 10.1815,
+          createdAt: '2026-11-25T10:00:00.000',
+        ),
+      );
+      await service.createStore(
+        const Store(
+          userId: 1,
+          name: 'AAA Unpriced',
+          type: StoreType.supermarket,
+          latitude: 36.8065,
+          longitude: 10.1815,
+          createdAt: '2026-11-25T10:05:00.000',
+        ),
+      );
+      await service.recordPrice(
+        StorePrice(
+          storeId: priced.id!,
+          productId: 1,
+          price: 4.500,
+          recordedAt: '2026-11-26T10:00:00.000',
+        ),
+      );
+
+      final vm = StoreListViewModel(
+        storeService: service,
+        positionProvider: () async => null,
+      );
+      await vm.loadStores();
+      await vm.setSortOption(StoreSortOption.averageBasket);
+      expect(vm.stores.map((s) => s.name).toList(), [
+        'Zebra Priced',
+        'AAA Unpriced',
+      ]);
+    });
+  });
 }

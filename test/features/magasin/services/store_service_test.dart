@@ -518,5 +518,125 @@ void main() {
       final updated = await service.getStoreById(store.id!, 1);
       expect(updated?.visitCount, 2);
     });
+
+    test(
+      'sortItemsByAisle returns empty for empty items and uses custom map',
+      () async {
+        final store = await service.createStore(makeStore(name: 'Test Store'));
+        await service.addAisle(store.id!, 'Rayon Frais');
+        await service.addAisle(store.id!, 'Rayon Sec');
+
+        expect(await service.sortItemsByAisle(store.id!, const []), isEmpty);
+
+        final items = await service.getActiveShoppingList(1);
+        final sorted = await service.sortItemsByAisle(
+          store.id!,
+          items,
+          categoryAisleMap: const {
+            'boulangerie': ['rayon sec'],
+            'produits laitiers': ['rayon frais'],
+          },
+        );
+        final idxMilk = sorted.indexWhere((i) => i.id == 101);
+        final idxBread = sorted.indexWhere((i) => i.id == 102);
+        expect(idxMilk, lessThan(idxBread));
+      },
+    );
+  });
+
+  group('StoreService — Edge cases & basket ranking', () {
+    test('updateStore rejects empty name or non-positive radius', () async {
+      final created = await service.createStore(makeStore());
+      expect(
+        () => service.updateStore(created.copyWith(name: '   ')),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.updateStore(created.copyWith(notificationRadiusM: -10)),
+        throwsArgumentError,
+      );
+    });
+
+    test(
+      'addAisle rejects empty name and uses max(sortOrder) + 1 after gaps',
+      () async {
+        final store = await service.createStore(makeStore());
+        expect(() => service.addAisle(store.id!, '   '), throwsArgumentError);
+
+        final a0 = await service.addAisle(store.id!, 'Aisle 0');
+        final a1 = await service.addAisle(store.id!, 'Aisle 1');
+        await service.deleteAisle(a0.id!);
+        final a2 = await service.addAisle(store.id!, 'Aisle 2');
+        expect(a1.sortOrder, 1);
+        expect(a2.sortOrder, 2);
+      },
+    );
+
+    test('renameAisle rejects aisle without id', () async {
+      const unsaved = StoreAisle(storeId: 1, name: 'Test', sortOrder: 0);
+      expect(
+        () => service.renameAisle(unsaved, 'Updated'),
+        throwsArgumentError,
+      );
+    });
+
+    test('recordPrice allows 0.0 and updatePrice validates id and non-negative price', () async {
+      final store = await service.createStore(makeStore());
+      final zero = await service.recordPrice(
+        StorePrice(
+          storeId: store.id!,
+          productId: 1,
+          price: 0.0,
+          recordedAt: '2026-11-28T10:00:00.000',
+        ),
+      );
+      expect(zero.price, 0.0);
+
+      expect(
+        () => service.updatePrice(
+          const StorePrice(
+            storeId: 1,
+            productId: 1,
+            price: 1.0,
+            recordedAt: '2026-11-28T10:00:00.000',
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => service.updatePrice(zero.copyWith(price: -0.5)),
+        throwsArgumentError,
+      );
+    });
+
+    test('rankStoresForBasket and findMostProfitableStore handle empty stores and checked items', () async {
+      expect(await service.rankStoresForBasket(1), isEmpty);
+      expect(await service.findMostProfitableStore(1), isNull);
+
+      final cheap = await service.createStore(makeStore(name: 'Cheap'));
+      final pricey = await service.createStore(makeStore(name: 'Pricey'));
+
+      await service.recordPrice(
+        StorePrice(
+          storeId: cheap.id!,
+          productId: 1,
+          price: 1.100,
+          recordedAt: '2026-11-28T10:00:00.000',
+        ),
+      );
+      await service.recordPrice(
+        StorePrice(
+          storeId: pricey.id!,
+          productId: 1,
+          price: 2.000,
+          recordedAt: '2026-11-28T10:00:00.000',
+        ),
+      );
+
+      final ranked = await service.rankStoresForBasket(1);
+      expect(ranked.first.store.id, cheap.id);
+      final best = await service.findMostProfitableStore(1);
+      expect(best?.id, cheap.id);
+    });
   });
 }

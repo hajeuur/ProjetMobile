@@ -60,7 +60,7 @@ class GeofenceManager {
   bool _notificationsReady = false;
 
   final _geofenceService = GeofenceService.instance.setup(
-    interval: 5000,
+    interval: 30000,
     accuracy: 100,
     loiteringDelayMs: 60000,
     statusChangeDelayMs: 10000,
@@ -72,11 +72,14 @@ class GeofenceManager {
 
   bool _running = false;
 
-  /// Tracks the last notification time per store id.
+  /// Tracks the last notification time per geofence key (`store_<id>`).
   final Map<String, DateTime> _lastNotified = {};
 
-  /// Maps geofenceId (store name) to database store.id for visit tracking.
+  /// Maps geofenceId (`store_<id>`) to database store.id for visit tracking.
   final Map<String, int> _geofenceStoreIds = {};
+
+  /// Maps geofenceId (`store_<id>`) to human-readable store name for notifications.
+  final Map<String, String> _geofenceStoreNames = {};
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -144,7 +147,8 @@ class GeofenceManager {
     final count = await reader.getUncheckedItemCount(_userId);
     if (count <= 0) return;
 
-    await _showNotification(geofenceId, count);
+    final storeName = _geofenceStoreNames[geofenceId] ?? geofenceId;
+    await _showNotification(storeName, count, notificationId: storeId);
   }
 
   /// Exposed for unit testing ENTER visit counting & debounce without hardware.
@@ -167,7 +171,11 @@ class GeofenceManager {
     _userId = userId;
   }
 
-  Future<void> _showNotification(String storeName, int itemCount) async {
+  Future<void> _showNotification(
+    String storeName,
+    int itemCount, {
+    int? notificationId,
+  }) async {
     if (!_notificationsReady) return;
 
     const androidDetails = AndroidNotificationDetails(
@@ -180,7 +188,7 @@ class GeofenceManager {
     );
     const details = NotificationDetails(android: androidDetails);
 
-    final id = storeName.hashCode.abs() % 100000;
+    final id = notificationId ?? storeName.hashCode.abs() % 100000;
     final body = '$itemCount article${itemCount > 1 ? 's' : ''} dans ta liste';
 
     await _notifications.show(
@@ -216,13 +224,16 @@ class GeofenceManager {
   /// Builds a [Geofence] for every store that has valid coordinates.
   List<Geofence> _buildGeofences(List<Store> stores) {
     _geofenceStoreIds.clear();
+    _geofenceStoreNames.clear();
     final result = <Geofence>[];
     for (final s in stores) {
       if (s.id == null) continue;
-      _geofenceStoreIds[s.name] = s.id!;
+      final key = 'store_${s.id}';
+      _geofenceStoreIds[key] = s.id!;
+      _geofenceStoreNames[key] = s.name;
       result.add(
         Geofence(
-          id: s.name, // human-readable id used in notification title
+          id: key,
           latitude: s.latitude,
           longitude: s.longitude,
           radius: [

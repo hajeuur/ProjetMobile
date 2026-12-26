@@ -156,9 +156,26 @@ void main() {
         userId: 1,
       );
 
-      await manager.handleEnterForTest('Test Visit Store');
-      await manager.handleEnterForTest('Test Visit Store');
+      await manager.handleEnterForTest('store_77');
+      await manager.handleEnterForTest('store_77');
       expect(visited, [77]);
+    });
+
+    test('tracks duplicate store names independently by store id', () async {
+      final visited = <int>[];
+      final manager = GeofenceManager.instance;
+      manager.registerStoresForTest([
+        _makeStore(id: 10, name: 'Monoprix'),
+        _makeStore(id: 11, name: 'Monoprix'),
+      ]);
+      manager.setVisitCallbackForTest(
+        (storeId, _) async => visited.add(storeId),
+        userId: 1,
+      );
+
+      await manager.handleEnterForTest('store_10');
+      await manager.handleEnterForTest('store_11');
+      expect(visited, [10, 11]);
     });
   });
 }
