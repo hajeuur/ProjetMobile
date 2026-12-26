@@ -70,6 +70,12 @@ dependencies:
   printing: ^5.15.1
   share_plus: ^13.3.1
   url_launcher: ^6.3.3
+  # Gestion 4 — Magasins (+ sensors_plus et flutter_local_notifications ci-dessus)
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+  geofence_service: ^6.0.0+1
+  shared_preferences: ^2.3.3
 
 dev_dependencies:
   flutter_test:

@@ -12,7 +12,15 @@ import 'shopping_repository.dart';
 /// Données de démonstration : une liste en cours, quatre mois de tickets
 /// (avec deux hausses de prix) et des budgets. Écrites seulement si la
 /// gestion est vide.
-Future<void> seedDemoShoppingIfEmpty(ShoppingRepository repo, int userId, DateTime today) async {
+///
+/// [storeIds] : numéro du magasin de démo (1 à 4) → identifiant réel du magasin
+/// de ce compte (gestion 4).
+Future<void> seedDemoShoppingIfEmpty(
+  ShoppingRepository repo,
+  int userId,
+  DateTime today, {
+  Map<int, int> storeIds = const {},
+}) async {
   if ((await repo.lists(userId)).isNotEmpty || (await repo.receipts(userId)).isNotEmpty) return;
 
   // --- Liste en cours.
@@ -21,7 +29,7 @@ Future<void> seedDemoShoppingIfEmpty(ShoppingRepository repo, int userId, DateTi
       userId: userId,
       name: 'Courses de la semaine',
       createdAt: today.subtract(const Duration(days: 1)),
-      storeId: 1,
+      storeId: storeIds[1] ?? 1,
     ),
   );
   const items = [
@@ -221,7 +229,7 @@ Future<void> seedDemoShoppingIfEmpty(ShoppingRepository repo, int userId, DateTi
       await repo.insertReceipt(
         Receipt(
           userId: userId,
-          storeId: storeId,
+          storeId: storeIds[storeId] ?? storeId,
           storeName: storeName,
           date: date,
           total: double.parse(lines.fold<double>(0, (s, x) => s + x.price).toStringAsFixed(3)),

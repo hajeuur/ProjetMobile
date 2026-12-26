@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../features/magasin/data/store_schema.dart';
 import '../../features/recipes/data/recipe_schema.dart';
 import '../../features/shopping/data/shopping_schema.dart';
 import '../../features/users/data/users_schema.dart';
@@ -13,12 +14,13 @@ import '../../features/users/data/users_schema.dart';
 ///
 /// Historique : chaque gestion a d'abord numéroté ses versions dans sa propre
 /// branche (Recettes : 1 ; Utilisateurs : jusqu'à 6 ; Courses : jusqu'à 3).
-/// La version 7 est la première version fusionnée (gestions 1, 3 et 5).
+/// La version 7 est la première version fusionnée (gestions 1, 3 et 5) ;
+/// la version 8 ajoute la gestion 4 (Magasins : jusqu'à 3 dans sa branche).
 class AppDatabase {
   AppDatabase._();
 
   static const fileName = 'panier_malin.db';
-  static const version = 7;
+  static const version = 8;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -41,6 +43,8 @@ class AppDatabase {
     await UsersSchema.create(db);
     // Gestion 5 — Courses et Budget.
     await ShoppingSchema.create(db);
+    // Gestion 4 — Magasins.
+    await StoreSchema.create(db);
     // TODO(intégration) : ProductSchema.create(db), ...
   }
 
@@ -66,6 +70,12 @@ class AppDatabase {
       await ShoppingSchema.upgrade(db, from, to);
     } else {
       await ShoppingSchema.create(db);
+    }
+
+    if (await hasTable(db, 'stores')) {
+      await StoreSchema.upgrade(db, from, to);
+    } else {
+      await StoreSchema.create(db);
     }
   }
 

@@ -55,3 +55,21 @@ Today `demo_gateways.dart` fakes it. My real implementation is passed to `Recipe
 - [x] 07 admin
 - [x] 08 sensors
 - [x] 09 final QA
+
+### Merge of gestion 4, Magasins (branch `integration-user-recette-courses-magasin`, 2026-12-26)
+- [x] `origin/Magasin/Amine` merged; recipe screens kept as on the integration branch (Magasin only reformatted them).
+- [x] Database version 8: `StoreSchema` added; a version 7 database keeps its data.
+- [x] Magasins tile on the dashboard; screens, visits and proximity alerts follow the logged-in user.
+- [x] Magasins reads the real shopping list (`magasin/ports/bridges/shopping_bridge.dart`).
+- [x] Courses reads the real stores and saves receipt prices to them (`shopping/integration/stores_bridge.dart`).
+- [x] Shared demo product ids until gestion 2 is merged (`magasin/ports/bridges/products_bridge.dart`).
+- [ ] Not merged: `produit` (uses Hive, needs a port to the shared SQLite database) and `gestion-activites-amal`.
+- [ ] Not tested on a phone: map, compass, location permissions, proximity notifications.
+
+Limits:
+- Receipt lines without a recognised product are not saved as store prices.
+- In an account created before this merge, old lists and receipts may refer to a demo store the account does not have; pick the store again.
+- `geofence_service` is discontinued. The Android service declared for it in the manifest does not exist in the plugin, so alerts with the app closed should not be relied on.
+- Use `package:flutter/material.dart` everywhere: `material_ui` is a separate widget library and does not see the app theme.
+- Known failure from before the merge: `test/shopping/best_time_test.dart` ("Début" label).
+- Amine's agent rules are in `docs/magasin/AGENTS.md`.

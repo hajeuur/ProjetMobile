@@ -16,6 +16,20 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+
+    <!-- Gestion 4 — Magasins: passive geofencing -->
+    <!-- Fine location is required for precise geofence entry detection. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- ACCESS_BACKGROUND_LOCATION is required on Android 10+ (API 29+) for
+         geofencing to fire when the app is not in the foreground.
+         On Android 11+ the user must separately grant "Allow all the time". -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <!-- POST_NOTIFICATIONS is required at runtime on Android 13+ (API 33+). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Allows the geofence background isolate to keep the CPU running. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <!-- usesCleartextTraffic : le Chef IA (gestion 3) et le Conseiller Malin (gestion 5)
          joignent Ollama en http:// sur le réseau local (PC de la maison, pas d'HTTPS). -->
     <application
@@ -86,6 +100,11 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- Gestion 4 — Magasins: geofence_service foreground service (required for background geofencing) -->
+        <service
+            android:name="com.pravera.geofence_service.service.GeofenceService"
+            android:foregroundServiceType="location"
+            android:exported="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

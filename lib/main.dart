@@ -7,12 +7,17 @@ import 'core/database/app_database.dart';
 import 'core/integration/user_data.dart';
 import 'core/ui/app_home_screen.dart';
 import 'core/ui/app_theme.dart';
+import 'features/magasin/magasin_module.dart';
+import 'features/magasin/ports/bridges/products_bridge.dart';
+import 'features/magasin/ports/bridges/shopping_bridge.dart';
+import 'features/magasin/services/store_service.dart';
 import 'features/recipes/integration/demo_gateways.dart';
 import 'features/recipes/recipes_module.dart';
 import 'features/recipes/services/chef_ai.dart';
 import 'features/recipes/services/recipe_service.dart';
 import 'features/shopping/integration/demo_gateways.dart' as shop_demo;
 import 'features/shopping/integration/recipes_bridge.dart';
+import 'features/shopping/integration/stores_bridge.dart';
 import 'features/shopping/integration/users_bridge.dart';
 import 'features/shopping/services/product_scan_service.dart';
 import 'features/shopping/services/shopping_devices.dart';
@@ -50,14 +55,25 @@ Future<void> main() async {
   );
   final household = UsersModule.createHouseholdGateway(householdService);
 
-  // Gestion 5 — Courses et Budget : l'utilisateur connecté vient de la gestion 1.
-  // TODO(intégration) : remplacer les passerelles de démo des gestions
-  // 2 (produits/stock) et 4 (magasins).
-  final shopping = ShoppingModule.createService(
+  // Gestion 4 — Magasins : liste de courses réelle (gestion 5, créée juste après,
+  // d'où la lecture différée).
+  // TODO(intégration) : remplacer le catalogue de démo de la gestion 2 (produits).
+  late final ShoppingService shopping;
+  final listReader = ShoppingServiceListReader(() => shopping);
+  final magasins = MagasinModule.createService(
+    db: db,
+    productReader: DemoCatalogProductReader(),
+    shoppingListReader: listReader,
+  );
+
+  // Gestion 5 — Courses et Budget : utilisateur connecté (gestion 1) et
+  // magasins réels (gestion 4).
+  // TODO(intégration) : remplacer la passerelle de démo de la gestion 2 (produits/stock).
+  shopping = ShoppingModule.createService(
     db: db,
     users: SessionUserGateway(userSession),
     products: shop_demo.DemoProductGateway(),
-    stores: shop_demo.DemoStoreGateway(),
+    stores: MagasinStoreGateway(magasins, () => userSession.currentUserId),
   );
 
   // Gestion 3 — Recettes : foyer réel (gestion 1), ingrédients manquants dans
@@ -72,12 +88,29 @@ Future<void> main() async {
 
   // Données de démonstration du compte en cours (une fois par compte) ; un
   // compte qui se connecte plus tard reçoit les siennes (HomeShell).
-  await seedDemoDataFor(recipes: service, shopping: shopping, userId: userSession.currentUserId, now: DateTime.now());
+  await seedDemoDataFor(
+    recipes: service,
+    shopping: shopping,
+    magasins: magasins,
+    userId: userSession.currentUserId,
+    now: DateTime.now(),
+  );
+  try {
+    await MagasinModule.initGeofenceManager(
+      shoppingListReader: listReader,
+      storeService: magasins,
+      userId: userSession.currentUserId,
+    );
+  } catch (e) {
+    debugPrint('Alertes magasins indisponibles : $e');
+  }
 
   runApp(
     PanierMalinApp(
       service: service,
       shopping: shopping,
+      magasins: magasins,
+      currentUserId: () => userSession.currentUserId,
       authService: authService,
       householdService: householdService,
     ),
@@ -89,6 +122,8 @@ class PanierMalinApp extends StatelessWidget {
     super.key,
     required this.service,
     this.shopping,
+    this.magasins,
+    this.currentUserId,
     this.authService,
     this.householdService,
     this.photoPicker,
@@ -106,6 +141,12 @@ class PanierMalinApp extends StatelessWidget {
 
   /// Gestion 5 — Courses et Budget (absente dans certains tests).
   final ShoppingService? shopping;
+
+  /// Gestion 4 — Magasins (absente dans certains tests).
+  final StoreService? magasins;
+
+  /// Compte connecté, relu à chaque appel par la gestion 4.
+  final int Function()? currentUserId;
 
   /// Gestion 1 — Utilisateurs et Foyer (absente dans certains tests).
   final AuthService? authService;
@@ -157,6 +198,7 @@ class PanierMalinApp extends StatelessWidget {
             notifier: notifier,
             productScan: productScan,
           ),
+        if (magasins != null) ...MagasinModule.providers(magasins!, currentUserId: currentUserId),
         if (authService != null)
           ...UsersModule.providers(
             authService!,

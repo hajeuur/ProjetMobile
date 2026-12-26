@@ -1,0 +1,89 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API",
+  "elements": [
+    {
+      "type": "node",
+      "id": 123456789,
+      "lat": 36.8065,
+      "lon": 10.1815,
+      "tags": {
+        "name": "Monoprix Lac",
+        "shop": "supermarket",
+        "addr:full": "Centre Urbain Nord, Tunis",
+        "opening_hours": "Mo-Sa 08:00-21:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 987654321,
+      "lat": 36.8120,
+      "lon": 10.1750,
+      "tags": {
+        "name": "Épicerie Ben Ali",
+        "shop": "convenience",
+        "addr:street": "Rue de la Liberté"
+      }
+    },
+    {
+      "type": "node",
+      "id": 111222333,
+      "lat": 36.7960,
+      "lon": 10.1800,
+      "tags": {
+        "name": "Marché de Halfaouine",
+        "amenity": "marketplace"
+      }
+    },
+    {
+      "type": "node",
+      "id": 444555666,
+      "lat": 36.8000,
+      "lon": 10.1900,
+      "tags": {
+        "name": "Primeur Carthage",
+        "shop": "greengrocer",
+        "opening_hours": "Mo-Su 07:00-18:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 777888999,
+      "lat": 36.8200,
+      "lon": 10.1600,
+      "tags": {
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "way",
+      "id": 100200300,
+      "center": {
+        "lat": 36.8300,
+        "lon": 10.1700
+      },
+      "tags": {
+        "name": "Géant Casino",
+        "shop": "supermarket",
+        "addr:full": "Mall of Sousse"
+      }
+    },
+    {
+      "type": "way",
+      "id": 400500600,
+      "tags": {
+        "name": "Unnamed Way No Center",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 999000111,
+      "lat": 36.8400,
+      "lon": 10.1500,
+      "tags": {
+        "shop": "bakery"
+      }
+    }
+  ]
+}

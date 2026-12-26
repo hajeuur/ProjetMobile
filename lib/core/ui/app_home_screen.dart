@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/magasin/screens/store_list_screen.dart';
+import '../../features/magasin/view_models/geofence_settings_view_model.dart';
+import '../../features/magasin/view_models/store_list_view_model.dart';
 import '../../features/recipes/models/meal_plan.dart';
 import '../../features/recipes/services/recipe_service.dart';
 import '../../features/recipes/ui/chef_screen.dart';
@@ -32,9 +35,46 @@ class AppHomeScreen extends StatelessWidget {
     } catch (_) {}
     return ChangeNotifierProvider(
       create: (c) => DashboardViewModel(recipes: c.read<RecipeService>(), shopping: shopping)..load(),
-      child: const _HouseholdWatcher(child: _DashboardView()),
+      child: const _StoreAlertsBinder(child: _HouseholdWatcher(child: _DashboardView())),
     );
   }
+}
+
+/// Alertes de proximité (gestion 4) : actives pour le compte connecté, arrêtées
+/// à la déconnexion (cet écran n'existe que pendant une session).
+class _StoreAlertsBinder extends StatefulWidget {
+  const _StoreAlertsBinder({required this.child});
+  final Widget child;
+
+  @override
+  State<_StoreAlertsBinder> createState() => _StoreAlertsBinderState();
+}
+
+class _StoreAlertsBinderState extends State<_StoreAlertsBinder> {
+  GeofenceSettingsViewModel? _alerts;
+
+  @override
+  void initState() {
+    super.initState();
+    _alerts = _maybeRead<GeofenceSettingsViewModel>(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        await _alerts?.syncUser();
+      } catch (e) {
+        debugPrint('Alertes magasins indisponibles : $e');
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _alerts?.suspend().catchError((Object e) => debugPrint('Alertes magasins : $e'));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Recharge le résumé quand le foyer change (gestion 1 : membres, allergies…).
@@ -91,6 +131,7 @@ class _DashboardView extends StatelessWidget {
     final theme = Theme.of(context);
     final hasShopping = vm.shopping != null;
     final hasUsers = _maybeRead<HouseholdViewModel>(context) != null;
+    final hasStores = _maybeRead<StoreListViewModel>(context) != null;
     final name = _maybeRead<AuthViewModel>(context)?.currentUser?.name.trim();
     final today = DateFormat('EEEE d MMMM', 'fr_FR').format(vm.now);
 
@@ -144,6 +185,13 @@ class _DashboardView extends StatelessWidget {
             subtitle: 'Recettes, planning de la semaine, mode cuisine, Chef IA',
             onTap: () => _open(context, const RecipesHomeScreen()),
           ),
+          if (hasStores)
+            _GestionTile(
+              icon: Icons.storefront,
+              title: 'Magasins',
+              subtitle: 'Carte, comparateur de panier, boussole, alertes de proximité',
+              onTap: () => _open(context, const StoreListScreen()),
+            ),
           if (hasUsers)
             _GestionTile(
               icon: Icons.groups,
@@ -152,7 +200,6 @@ class _DashboardView extends StatelessWidget {
               onTap: () => _open(context, const HouseholdScreen()),
             ),
           const _GestionTile(icon: Icons.inventory_2_outlined, title: 'Produits et Stock', subtitle: 'Gestion 2 — bientôt'),
-          const _GestionTile(icon: Icons.storefront_outlined, title: 'Magasins', subtitle: 'Gestion 4 — bientôt'),
           const _GestionTile(icon: Icons.directions_walk, title: 'Activité et Santé', subtitle: 'Gestion 6 — bientôt'),
         ]),
       ),
