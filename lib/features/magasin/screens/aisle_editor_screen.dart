@@ -38,49 +38,10 @@ class _AisleEditorBody extends StatelessWidget {
     BuildContext context, {
     required String title,
     String initial = '',
-  }) async {
-    final controller = TextEditingController(text: initial);
-    final formKey = GlobalKey<FormState>();
-
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              controller: controller,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: MagasinStrings.aisleNameLabel,
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? MagasinStrings.aisleNameRequired
-                  : null,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text(MagasinStrings.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() ?? false) {
-                  Navigator.of(ctx).pop(controller.text.trim());
-                }
-              },
-              child: const Text(MagasinStrings.save),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
-  }
+  }) => showDialog<String>(
+    context: context,
+    builder: (_) => _AisleNameDialog(title: title, initial: initial),
+  );
 
   Future<void> _onAdd(BuildContext context, AisleEditorViewModel vm) async {
     final name = await _showAisleNameDialog(
@@ -140,7 +101,15 @@ class _AisleEditorBody extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text('${MagasinStrings.aislesTitle} — $storeName')),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(MagasinStrings.aislesTitle),
+            Text(storeName, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _onAdd(context, vm),
         child: const Icon(Icons.add),
@@ -252,6 +221,68 @@ class _AisleEditorBody extends StatelessWidget {
               );
             },
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AisleNameDialog extends StatefulWidget {
+  const _AisleNameDialog({required this.title, required this.initial});
+
+  final String title;
+  final String initial;
+
+  @override
+  State<_AisleNameDialog> createState() => _AisleNameDialogState();
+}
+
+class _AisleNameDialogState extends State<_AisleNameDialog> {
+  late final TextEditingController _controller;
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(
+            labelText: MagasinStrings.aisleNameLabel,
+          ),
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? MagasinStrings.aisleNameRequired
+              : null,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(MagasinStrings.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(_controller.text.trim());
+            }
+          },
+          child: const Text(MagasinStrings.save),
         ),
       ],
     );

@@ -202,7 +202,7 @@ class _StoreDetailBody extends StatelessWidget {
                   ),
                 _InfoRow(
                   icon: Icons.notifications_active_outlined,
-                  label: MagasinStrings.radiusLabel,
+                  label: MagasinStrings.radiusLabel.replaceAll(' *', ''),
                   value: MagasinStrings.radiusValue(store.notificationRadiusM),
                 ),
                 _InfoRow(

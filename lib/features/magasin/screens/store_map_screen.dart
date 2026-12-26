@@ -80,7 +80,7 @@ class _StoreMapScreenState extends State<StoreMapScreen> {
             children: [
               TileLayer(
                 urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.paniermalin.app',
+                userAgentPackageName: 'tn.paniermalin.panier_malin',
               ),
               MarkerLayer(
                 markers: vm.stores

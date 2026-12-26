@@ -104,9 +104,10 @@ class _MostVisitedSection extends StatelessWidget {
               )
             else ...[
               SizedBox(
-                height: 200,
+                height: 210,
                 child: BarChart(
                   BarChartData(
+                    alignment: BarChartAlignment.spaceAround,
                     maxY: (maxVisits + 1).ceilToDouble(),
                     gridData: const FlGridData(show: true),
                     borderData: FlBorderData(show: false),
@@ -120,8 +121,11 @@ class _MostVisitedSection extends StatelessWidget {
                       leftTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
-                          reservedSize: 28,
-                          interval: 1,
+                          reservedSize: 32,
+                          interval: ((maxVisits + 1) / 4).ceilToDouble().clamp(
+                            1.0,
+                            double.infinity,
+                          ),
                           getTitlesWidget: (value, meta) {
                             if (value % 1 != 0) return const SizedBox.shrink();
                             return Text(
@@ -134,20 +138,21 @@ class _MostVisitedSection extends StatelessWidget {
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
-                          reservedSize: 32,
+                          reservedSize: 36,
                           getTitlesWidget: (value, meta) {
                             final idx = value.toInt();
                             if (idx < 0 || idx >= stores.length) {
                               return const SizedBox.shrink();
                             }
                             final name = stores[idx].name;
-                            final shortName = name.length > 10
-                                ? '${name.substring(0, 9)}…'
+                            final shortName = name.length > 9
+                                ? '${name.substring(0, 8)}…'
                                 : name;
                             return Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
                                 shortName,
+                                maxLines: 1,
                                 style: theme.textTheme.bodySmall,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -237,6 +242,7 @@ class _PriceEvolutionSection extends StatelessWidget {
               )
             else ...[
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: vm.selectedProductId,
                 decoration: const InputDecoration(
                   labelText: MagasinStrings.statsSelectProductLabel,
@@ -246,7 +252,10 @@ class _PriceEvolutionSection extends StatelessWidget {
                     .map(
                       (p) => DropdownMenuItem<int>(
                         value: p.id,
-                        child: Text('${p.name} (${p.unit})'),
+                        child: Text(
+                          '${p.name} (${p.unit})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     )
                     .toList(),
@@ -303,9 +312,11 @@ class _PriceEvolutionSection extends StatelessWidget {
     double minPrice = double.infinity;
     double maxPrice = 0;
 
+    String dateKey(String iso) => iso.length >= 10 ? iso.substring(0, 10) : iso;
+
     for (final s in series) {
       for (final p in s.points) {
-        allDates.add(p.recordedAt.substring(0, 10));
+        allDates.add(dateKey(p.recordedAt));
         if (p.price < minPrice) minPrice = p.price;
         if (p.price > maxPrice) maxPrice = p.price;
       }
@@ -317,11 +328,20 @@ class _PriceEvolutionSection extends StatelessWidget {
 
     final minY = (minPrice - 0.5).clamp(0.0, double.infinity);
     final maxY = maxPrice + 0.5;
+    final ySpan = (maxY - minY).clamp(0.5, double.infinity);
+    final yInterval = (ySpan / 4).clamp(0.1, double.infinity);
+    final xInterval = sortedDates.length <= 4
+        ? 1.0
+        : (sortedDates.length / 4).ceilToDouble();
 
     return SizedBox(
       height: 220,
       child: LineChart(
         LineChartData(
+          minX: 0,
+          maxX: sortedDates.length <= 1
+              ? 1.0
+              : (sortedDates.length - 1).toDouble(),
           minY: minY,
           maxY: maxY,
           gridData: const FlGridData(show: true),
@@ -336,18 +356,24 @@ class _PriceEvolutionSection extends StatelessWidget {
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
-                reservedSize: 44,
-                getTitlesWidget: (value, meta) => Text(
-                  value.toStringAsFixed(2),
-                  style: theme.textTheme.bodySmall,
-                ),
+                reservedSize: 48,
+                interval: yInterval,
+                getTitlesWidget: (value, meta) {
+                  if (value == meta.min || value == meta.max) {
+                    return const SizedBox.shrink();
+                  }
+                  return Text(
+                    value.toStringAsFixed(2),
+                    style: theme.textTheme.bodySmall,
+                  );
+                },
               ),
             ),
             bottomTitles: AxisTitles(
               sideTitles: SideTitles(
                 showTitles: true,
                 reservedSize: 28,
-                interval: 1,
+                interval: xInterval,
                 getTitlesWidget: (value, meta) {
                   if (value % 1 != 0) return const SizedBox.shrink();
                   final idx = value.toInt();
@@ -375,7 +401,7 @@ class _PriceEvolutionSection extends StatelessWidget {
                 spots: series[i].points
                     .map(
                       (p) => FlSpot(
-                        dateIndex[p.recordedAt.substring(0, 10)] ?? 0,
+                        dateIndex[dateKey(p.recordedAt)] ?? 0,
                         p.price,
                       ),
                     )

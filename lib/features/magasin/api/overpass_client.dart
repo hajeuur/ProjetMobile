@@ -57,7 +57,10 @@ class OverpassClient {
         final response = await _httpClient
             .post(
               Uri.parse(_endpoint),
-              headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'User-Agent': 'PanierMalin/1.0 (tn.paniermalin.panier_malin)',
+              },
               body: 'data=${Uri.encodeComponent(body)}',
             )
             .timeout(_timeout);

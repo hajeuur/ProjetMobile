@@ -98,7 +98,15 @@ class _PriceRecordsBody extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text('${MagasinStrings.pricesTitle} — $storeName')),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(MagasinStrings.pricesTitle),
+            Text(storeName, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _onAdd(context, vm),
         child: const Icon(Icons.add),

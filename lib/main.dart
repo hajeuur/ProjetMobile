@@ -1,9 +1,9 @@
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:material_ui/material_ui.dart' hide GlobalMaterialLocalizations;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/database/app_database.dart';
+import 'features/magasin/data/demo_stores.dart';
 import 'features/magasin/magasin_module.dart';
 import 'features/magasin/ports/stubs/stub_shopping_list_reader.dart';
 import 'features/magasin/screens/store_list_screen.dart';
@@ -36,6 +36,7 @@ Future<void> main() async {
   );
 
   final magasinService = MagasinModule.createService(db: db);
+  await seedDemoStoresIfEmpty(magasinService, household.currentUserId);
   await MagasinModule.initGeofenceManager(
     shoppingListReader: StubShoppingListReader(),
     storeService: magasinService,

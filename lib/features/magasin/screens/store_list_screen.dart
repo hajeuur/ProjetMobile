@@ -215,11 +215,6 @@ class _StoreListScreenState extends State<StoreListScreen> {
             onPressed: () => _openMap(vm),
           ),
           IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: MagasinStrings.importFromOsm,
-            onPressed: () => _openOverpassImport(vm),
-          ),
-          IconButton(
             icon: const Icon(Icons.shopping_basket_outlined),
             tooltip: MagasinStrings.comparatorTooltip,
             onPressed: () => _openComparator(vm),
@@ -229,15 +224,43 @@ class _StoreListScreenState extends State<StoreListScreen> {
             tooltip: MagasinStrings.compassTooltip,
             onPressed: () => _openCompass(vm),
           ),
-          IconButton(
-            icon: const Icon(Icons.bar_chart_rounded),
-            tooltip: MagasinStrings.statsTooltip,
-            onPressed: () => _openStats(vm),
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            tooltip: MagasinStrings.geofenceSettingsTooltip,
-            onPressed: _openGeofenceSettings,
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              switch (value) {
+                case 'import':
+                  _openOverpassImport(vm);
+                case 'stats':
+                  _openStats(vm);
+                case 'geofence':
+                  _openGeofenceSettings();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'import',
+                child: ListTile(
+                  leading: Icon(Icons.download_rounded),
+                  title: Text(MagasinStrings.importFromOsm),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'stats',
+                child: ListTile(
+                  leading: Icon(Icons.bar_chart_rounded),
+                  title: Text(MagasinStrings.statsTooltip),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              PopupMenuItem(
+                value: 'geofence',
+                child: ListTile(
+                  leading: Icon(Icons.notifications_outlined),
+                  title: Text(MagasinStrings.geofenceSettingsTooltip),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ],
       ),
