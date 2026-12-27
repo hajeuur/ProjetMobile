@@ -16,14 +16,30 @@ class GeofenceSettingsScreen extends StatefulWidget {
   State<GeofenceSettingsScreen> createState() => _GeofenceSettingsScreenState();
 }
 
-class _GeofenceSettingsScreenState extends State<GeofenceSettingsScreen> {
+class _GeofenceSettingsScreenState extends State<GeofenceSettingsScreen>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Refresh permission state whenever the screen appears.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<GeofenceSettingsViewModel>().init();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the Android settings: the permission may have changed.
+    if (state == AppLifecycleState.resumed) {
+      context.read<GeofenceSettingsViewModel>().refreshNotificationPermission();
+    }
   }
 
   @override
@@ -40,6 +56,8 @@ class _GeofenceSettingsScreenState extends State<GeofenceSettingsScreen> {
               _ToggleTile(vm: vm),
               const SizedBox(height: 8),
               _PermissionStatusTile(vm: vm),
+              if (vm.notificationsAllowed != null)
+                _NotificationStatusTile(vm: vm),
               if (vm.error != null &&
                   vm.error != 'background_location_foreground_only')
                 _ErrorTile(error: vm.error!),
@@ -101,9 +119,11 @@ class _ToggleTile extends StatelessWidget {
     return SwitchListTile(
       title: const Text(MagasinStrings.geofenceToggleLabel),
       subtitle: Text(
-        vm.enabled
-            ? MagasinStrings.geofenceToggleOn
-            : MagasinStrings.geofenceToggleOff,
+        !vm.enabled
+            ? MagasinStrings.geofenceToggleOff
+            : vm.notificationsAllowed == false
+            ? MagasinStrings.geofenceToggleOnBlocked
+            : MagasinStrings.geofenceToggleOn,
       ),
       value: vm.enabled,
       onChanged: vm.loading ? null : (v) => vm.setEnabled(v),
@@ -157,6 +177,44 @@ class _PermissionStatusTile extends StatelessWidget {
       leading: Icon(icon, color: color),
       title: const Text(MagasinStrings.geofencePermStatusLabel),
       subtitle: Text(label, style: TextStyle(color: color)),
+    );
+  }
+}
+
+class _NotificationStatusTile extends StatelessWidget {
+  const _NotificationStatusTile({required this.vm});
+  final GeofenceSettingsViewModel vm;
+
+  Future<void> _allow() async {
+    // Android no longer asks after two refusals: open the settings instead.
+    if (!await vm.requestNotificationPermission()) {
+      await Geolocator.openAppSettings();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final allowed = vm.notificationsAllowed ?? false;
+    final color = allowed ? colors.primary : colors.error;
+    return ListTile(
+      leading: Icon(
+        allowed ? Icons.check_circle_outline : Icons.notifications_off_outlined,
+        color: color,
+      ),
+      title: const Text(MagasinStrings.geofenceNotifStatusLabel),
+      subtitle: Text(
+        allowed
+            ? MagasinStrings.geofenceNotifGranted
+            : MagasinStrings.geofenceNotifDenied,
+        style: TextStyle(color: color),
+      ),
+      trailing: allowed
+          ? null
+          : TextButton(
+              onPressed: _allow,
+              child: const Text(MagasinStrings.geofenceNotifAllow),
+            ),
     );
   }
 }

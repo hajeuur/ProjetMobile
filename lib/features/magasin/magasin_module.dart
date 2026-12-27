@@ -10,6 +10,7 @@ import 'ports/shopping_list_reader.dart';
 import 'ports/stubs/stub_product_reader.dart';
 import 'ports/stubs/stub_shopping_list_reader.dart';
 import 'services/geofence_manager.dart';
+import 'services/notification_permission.dart';
 import 'services/store_service.dart';
 import 'view_models/geofence_settings_view_model.dart';
 import 'view_models/store_list_view_model.dart';
@@ -69,6 +70,7 @@ class MagasinModule {
         userId: userId,
         currentUserId: currentUserId,
         geofenceManager: GeofenceManager.instance,
+        notificationPermission: DeviceNotificationPermission(),
       ),
     ),
   ];

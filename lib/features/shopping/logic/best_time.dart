@@ -110,6 +110,17 @@ class BestTimeInsight {
 
   DimensionResult? get main => dimensions.isEmpty ? null : dimensions.first;
 
+  /// Critères à montrer en graphique : d'abord ceux cités dans [sentence],
+  /// puis les autres, du plus avantageux au moins.
+  List<DimensionResult> get chartDimensions {
+    bool cited(DimensionResult d) => switch (d.dimension) {
+          Dimension.monthPart => monthPart != null,
+          Dimension.weekday => weekday != null,
+          Dimension.store => store != null,
+        };
+    return [...dimensions.where(cited), ...dimensions.where((d) => !cited(d))];
+  }
+
   /// « basé sur 8 achats ».
   String get basis => 'basé sur $purchases achat${purchases > 1 ? 's' : ''}';
 

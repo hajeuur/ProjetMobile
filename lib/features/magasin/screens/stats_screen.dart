@@ -253,7 +253,7 @@ class _PriceEvolutionSection extends StatelessWidget {
                       (p) => DropdownMenuItem<int>(
                         value: p.id,
                         child: Text(
-                          '${p.name} (${p.unit})',
+                          p.unit != null ? '${p.name} (${p.unit})' : p.name,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

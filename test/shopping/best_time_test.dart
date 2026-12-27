@@ -138,6 +138,9 @@ void main() {
     final notifier = MemoryNotifier();
     late Database db;
     late PanierMalinApp app;
+    // Date fixe : à cette date, le jour de la semaine est aussi un critère
+    // significatif et ne doit pas masquer le graphique du moment du mois.
+    final today = DateTime(2026, 12, 27, 10);
     await tester.runAsync(() async {
       await initializeDateFormatting('fr_FR');
       await databaseFactoryFfi.deleteDatabase(inMemoryDatabasePath);
@@ -149,8 +152,9 @@ void main() {
         stores: shop.DemoStoreGateway(),
         vibrator: SilentVibrator(),
         tokens: MemoryTokenStore(),
+        clock: () => today,
       );
-      await seedDemoShoppingIfEmpty(service.repository, 1, DateTime.now());
+      await seedDemoShoppingIfEmpty(service.repository, 1, today);
       app = PanierMalinApp(
         service: RecipesModule.createService(
           db: db,

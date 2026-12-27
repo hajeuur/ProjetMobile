@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/geofence_manager.dart';
+import '../services/notification_permission.dart';
 import '../services/store_service.dart';
 
 /// Permission state exposed to the UI.
@@ -37,25 +38,32 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
     int userId = 1,
     int Function()? currentUserId,
     required GeofenceManager geofenceManager,
+    required NotificationPermission notificationPermission,
     SharedPreferences? prefs,
   }) : _storeService = storeService,
        _currentUserId = currentUserId ?? (() => userId),
        _geofenceManager = geofenceManager,
+       _notificationPermission = notificationPermission,
        _prefs = prefs;
 
   final StoreService _storeService;
   final int Function() _currentUserId;
   int get _userId => _currentUserId();
   final GeofenceManager _geofenceManager;
+  final NotificationPermission _notificationPermission;
   SharedPreferences? _prefs;
 
   bool _enabled = false;
   GeofencePermissionState _permissionState = GeofencePermissionState.unknown;
+  bool? _notificationsAllowed;
   bool _loading = false;
   String? _error;
 
   bool get enabled => _enabled;
   GeofencePermissionState get permissionState => _permissionState;
+
+  /// Whether Android lets the app show notifications (null: not known yet).
+  bool? get notificationsAllowed => _notificationsAllowed;
   bool get loading => _loading;
   String? get error => _error;
   bool get isRunning => _geofenceManager.isRunning;
@@ -66,12 +74,12 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
     _enabled = _prefs!.getBool(_kPrefKey) ?? false;
     notifyListeners();
 
+    await refreshNotificationPermission();
     if (_enabled) {
       await _checkPermissionsAndStart(requestIfMissing: false);
     }
   }
 
-  /// Toggle geofencing on/off. Requests permissions when enabling.
   Future<void> syncUser() async {
     // An account has just logged in: drop the previous account's geofences
     // and, if alerts are enabled, register this account's stores.
@@ -82,6 +90,7 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
   /// Logged out: no alert may fire for the previous account.
   Future<void> suspend() => _geofenceManager.stop();
 
+  /// Toggle geofencing on/off. Requests permissions when enabling.
   Future<void> setEnabled(bool value) async {
     if (value == _enabled) return;
     _enabled = value;
@@ -89,6 +98,7 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
     notifyListeners();
 
     if (value) {
+      await requestNotificationPermission();
       await _checkPermissionsAndStart(requestIfMissing: true);
     } else {
       await _geofenceManager.stop();
@@ -101,6 +111,28 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
     if (!_enabled || !_geofenceManager.isRunning) return;
     final stores = await _storeService.getStores(_userId);
     await _geofenceManager.updateStores(stores);
+  }
+
+  /// Re-reads the notification permission (e.g. back from the app settings).
+  Future<void> refreshNotificationPermission() =>
+      _updateNotificationPermission(_notificationPermission.isGranted);
+
+  /// Asks for the notification permission; returns whether it is granted.
+  Future<bool> requestNotificationPermission() async {
+    await _updateNotificationPermission(_notificationPermission.request);
+    return _notificationsAllowed ?? false;
+  }
+
+  Future<void> _updateNotificationPermission(
+    Future<bool> Function() read,
+  ) async {
+    try {
+      _notificationsAllowed = await read();
+    } catch (e) {
+      debugPrint('Autorisation de notification illisible : $e');
+      _notificationsAllowed = null;
+    }
+    notifyListeners();
   }
 
   // ── Permissions ──────────────────────────────────────────────────────────
@@ -174,12 +206,9 @@ class GeofenceSettingsViewModel extends ChangeNotifier {
 
     // 3. Background permission (Android 10+).
     if (perm != LocationPermission.always) {
-      if (!requestIfMissing) {
-        _permissionState = GeofencePermissionState.foregroundOnly;
-        notifyListeners();
-        return false;
-      }
-      perm = await Geolocator.requestPermission();
+      // Without asking (app restart, login), alerts the user already enabled
+      // resume with the foreground permission they work with.
+      if (requestIfMissing) perm = await Geolocator.requestPermission();
       if (perm != LocationPermission.always) {
         _permissionState = GeofencePermissionState.foregroundOnly;
         // Foreground-only: geofencing unreliable in background, but let user decide.

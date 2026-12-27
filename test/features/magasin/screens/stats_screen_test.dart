@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:panier_malin/features/magasin/l10n/magasin_strings.dart';
 import 'package:panier_malin/features/magasin/models/store.dart';
 import 'package:panier_malin/features/magasin/models/store_price.dart';
+import 'package:panier_malin/features/magasin/ports/product_reader.dart';
 import 'package:panier_malin/features/magasin/ports/stubs/stub_product_reader.dart';
 import 'package:panier_malin/features/magasin/ports/stubs/stub_shopping_list_reader.dart';
 import 'package:panier_malin/features/magasin/screens/stats_screen.dart';
@@ -22,7 +23,11 @@ void main() {
     final service = StoreService(
       storeRepository: storeRepo,
       priceRepository: priceRepo,
-      productReader: StubProductReader(),
+      productReader: StubProductReader(
+        products: const [
+          ProductSummary(id: 1, name: 'Lait', category: 'Produits laitiers'),
+        ],
+      ),
       shoppingListReader: StubShoppingListReader(),
     );
 
@@ -74,5 +79,7 @@ void main() {
     expect(find.byType(BarChart), findsOneWidget);
     expect(find.byType(LineChart), findsOneWidget);
     expect(find.text('Carrefour Lac : 2 visites'), findsOneWidget);
+    expect(find.text('Lait'), findsOneWidget, reason: 'produit sans unité');
+    expect(find.textContaining('null'), findsNothing);
   });
 }

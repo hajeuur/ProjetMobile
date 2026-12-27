@@ -15,6 +15,8 @@ import 'package:panier_malin/features/shopping/ui/shopping_home_screen.dart';
 import 'package:panier_malin/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/wait_for.dart';
+
 /// Pas d'accéléromètre en test.
 class NoShakes implements ShakeSource {
   @override
@@ -129,6 +131,7 @@ void main() {
       await open(tester);
       await tester.tap(find.text('Budget'));
       await go(tester);
+      await waitFor(tester, find.text('Écouter (5 s)'));
       await tester.ensureVisible(find.text('Écouter (5 s)'));
       await go(tester);
       expect(find.text('Battement rapide (100 battements/min)'), findsOneWidget);

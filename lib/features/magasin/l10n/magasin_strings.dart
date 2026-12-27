@@ -151,6 +151,8 @@ class MagasinStrings {
   static const String geofenceToggleLabel = 'Alertes de proximité';
   static const String geofenceToggleOn =
       'Activées — vous serez notifié à l\'approche d\'un magasin.';
+  static const String geofenceToggleOnBlocked =
+      'Activées, mais Android bloque les notifications de l\'application.';
   static const String geofenceToggleOff = 'Désactivées.';
 
   static const String geofencePermStatusLabel = 'Autorisation de localisation';
@@ -162,6 +164,13 @@ class MagasinStrings {
   static const String geofencePermPermanentlyDenied =
       'Refusée définitivement — ouvrez les paramètres de l\'application.';
   static const String geofencePermUnknown = 'Non demandée';
+
+  static const String geofenceNotifStatusLabel =
+      'Autorisation de notification';
+  static const String geofenceNotifGranted = 'Accordée';
+  static const String geofenceNotifDenied =
+      'Refusée — aucune alerte ne peut s\'afficher.';
+  static const String geofenceNotifAllow = 'Autoriser';
 
   static const String geofenceOpenSettings = 'Ouvrir les paramètres';
   static const String geofenceLocationServiceOff =

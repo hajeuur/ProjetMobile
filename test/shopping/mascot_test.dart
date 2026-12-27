@@ -21,6 +21,8 @@ import 'package:panier_malin/features/shopping/logic/budget_forecast.dart';
 import 'package:panier_malin/features/shopping/logic/mascot_messages.dart';
 import 'package:panier_malin/features/shopping/models/budget.dart';
 
+import '../helpers/wait_for.dart';
+
 BudgetSnapshot snap(double spent, {DateTime? today}) => BudgetSnapshot.compute(
       month: DateTime(2026, 11),
       budget: Budget(userId: 1, month: DateTime(2026, 11), amount: 100, alertThreshold: 80),
@@ -205,6 +207,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
       await tester.pumpAndSettle();
     }
+    await waitFor(tester, find.textContaining('du budget'));
     expect(find.byType(MalinMascot), findsWidgets);
     expect(find.textContaining('du budget'), findsWidgets);
     await tester.runAsync(db.close);

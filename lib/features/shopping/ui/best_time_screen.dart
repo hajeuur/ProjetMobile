@@ -214,7 +214,7 @@ class _InsightCard extends StatelessWidget {
             ReliabilityChip(bestTimeReliability(i.purchases)),
           ]),
           const SizedBox(height: 8),
-          for (final d in i.dimensions.take(2)) _MiniChart(result: d),
+          for (final d in i.chartDimensions.take(2)) _MiniChart(result: d),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(

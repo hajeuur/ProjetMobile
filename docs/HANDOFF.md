@@ -71,5 +71,6 @@ Limits:
 - In an account created before this merge, old lists and receipts may refer to a demo store the account does not have; pick the store again.
 - `geofence_service` is discontinued. The Android service declared for it in the manifest does not exist in the plugin, so alerts with the app closed should not be relied on.
 - Use `package:flutter/material.dart` everywhere: `material_ui` is a separate widget library and does not see the app theme.
-- Known failure from before the merge: `test/shopping/best_time_test.dart` ("Début" label).
+- Fixed on 2026-12-27: the "Début" label (the "Meilleur moment" card now charts the criteria named in its sentence first), and several UI tests that did not wait long enough for the database (use `test/helpers/wait_for.dart`). Main screens checked on a Redmi Note 12 (Android 15) without crashes; map, GPS, compass and OpenStreetMap search work. Still to test by hand: biometrics, cameras, microphone, vibration, shake/wrist sensors, proximity notifications, Google/Facebook/EmailJS (keys needed).
+- Fixed on 2026-12-27 (gestion 4): "(null)" after products without a unit in the statistics; proximity alerts now request the Android notification permission, show when it is blocked, and resume after an app restart with foreground-only location. Receiving an alert near a real store is still to be tested.
 - Amine's agent rules are in `docs/magasin/AGENTS.md`.

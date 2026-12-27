@@ -19,6 +19,8 @@ import 'package:panier_malin/features/shopping/ui/store_mode_screen.dart';
 import 'package:panier_malin/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/wait_for.dart';
+
 ShoppingItem it(String label, String aisle, {int pos = 0, bool checked = false}) =>
     ShoppingItem(id: pos, listId: 1, label: label, aisle: aisle, position: pos, checked: checked);
 
@@ -217,6 +219,7 @@ void main() {
     await tester.tap(find.text('Ouvrir'));
     await go();
 
+    await waitFor(tester, find.text('0/4 articles'));
     expect(find.text('0/4 articles'), findsOneWidget);
     // Ordre de Monoprix : Boissons, Épicerie sucrée, Produits laitiers, Fruits et légumes.
     expect(y('Boissons'), lessThan(y('Épicerie sucrée')));

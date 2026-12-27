@@ -167,6 +167,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Alertes de prix'), findsOneWidget);
     expect(find.text('HUILE OLIVE 1L'), findsOneWidget);
+    // Les réglages se lisent en plusieurs requêtes : les laisser finir avant de fermer la base.
+    await settle();
+    await settle();
     await tester.runAsync(db.close);
   });
 }

@@ -22,6 +22,8 @@ import 'package:panier_malin/features/users/users_module.dart';
 import 'package:panier_malin/main.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../helpers/wait_for.dart';
+
 class _FakeBiometricAuthenticator implements BiometricAuthenticator {
   @override
   Future<BiometricAvailability> checkAvailability() async =>
@@ -563,8 +565,9 @@ void main() {
 
     testWidgets('même écran de connexion : admin ouvre AdminScreen, utilisateur ouvre HomeShell', (tester) async {
       late PanierMalinApp app;
+      late UserRepository userRepo;
       await tester.runAsync(() async {
-        (app, _, _, _) = await buildApp();
+        (app, _, _, userRepo) = await buildApp();
       });
 
       await tester.runAsync(() async {
@@ -586,6 +589,7 @@ void main() {
         await pumpSettled(tester);
       });
 
+      await waitFor(tester, find.text('Foyer'));
       expect(find.text('Foyer'), findsOneWidget);
       expect(find.text('Administration'), findsNothing);
 
@@ -610,9 +614,20 @@ void main() {
         await pumpSettled(tester);
       });
 
+      await waitFor(tester, find.text('Claire Demo'));
       expect(find.text('Administration'), findsOneWidget);
       expect(find.text('Claire Demo'), findsOneWidget);
       expect(find.text('Admin Chef (vous)'), findsOneWidget);
+
+      // Les données de démo de Claire s'écrivent en arrière-plan : les laisser finir
+      // avant que la base soit fermée.
+      await tester.runAsync(() async {
+        final claire = await userRepo.findByEmail('claire@panier.fr');
+        final key = 'demo.history_seeded.${claire!.id}';
+        for (var i = 0; i < 200 && await app.service.repository.getSetting(key) == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
     });
 
     testWidgets('recherche, confirmation de désactivation, suppression et révocation des sessions', (tester) async {
@@ -641,6 +656,8 @@ void main() {
         await pumpSettled(tester);
       });
 
+      await waitFor(tester, find.text('Claire Demo'));
+
       // Recherche filtrante.
       await tester.runAsync(() async {
         await tester.enterText(
@@ -649,6 +666,7 @@ void main() {
         );
         await pumpSettled(tester);
       });
+      await waitFor(tester, find.text('Admin Chef (vous)'), gone: true);
       expect(find.text('Claire Demo'), findsOneWidget);
       expect(find.text('Admin Chef (vous)'), findsNothing);
 
@@ -666,6 +684,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Désactiver'));
         await pumpSettled(tester);
       });
+      await waitFor(tester, find.text('Désactivé'));
       expect(find.text('Désactivé'), findsOneWidget);
 
       // Réactivation directe.
@@ -673,6 +692,7 @@ void main() {
         await tester.tap(find.widgetWithText(TextButton, 'Réactiver'));
         await pumpSettled(tester);
       });
+      await waitFor(tester, find.text('Actif'));
       expect(find.text('Actif'), findsOneWidget);
 
       // Suppression avec dialogue de confirmation et suppression du foyer.
@@ -689,6 +709,7 @@ void main() {
         await pumpSettled(tester);
       });
 
+      await waitFor(tester, find.text('Claire Demo'), gone: true);
       expect(find.text('Claire Demo'), findsNothing);
       final claireAfter = await tester.runAsync(
         () => userRepo.findByEmail('claire@panier.fr'),
@@ -719,6 +740,8 @@ void main() {
       });
 
       // Retour à l'écran de connexion.
+      await waitFor(tester, find.widgetWithText(FilledButton, 'Se connecter'));
+      await tester.runAsync(() => pumpSettled(tester));
       expect(find.widgetWithText(FilledButton, 'Se connecter'), findsOneWidget);
       expect(find.text('Administration'), findsNothing);
     });
