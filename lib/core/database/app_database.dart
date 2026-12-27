@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../features/activite/data/activity_schema.dart';
 import '../../features/recipes/data/recipe_schema.dart';
 import '../../features/shopping/data/shopping_schema.dart';
 import '../../features/users/data/users_schema.dart';
@@ -14,11 +15,13 @@ import '../../features/users/data/users_schema.dart';
 /// Historique : chaque gestion a d'abord numéroté ses versions dans sa propre
 /// branche (Recettes : 1 ; Utilisateurs : jusqu'à 6 ; Courses : jusqu'à 3).
 /// La version 7 est la première version fusionnée (gestions 1, 3 et 5).
+/// La version 8 ajoute la Gestion 6 (Activité et Santé) et le profil santé
+/// des membres (colonnes facultatives de `household_members`).
 class AppDatabase {
   AppDatabase._();
 
   static const fileName = 'panier_malin.db';
-  static const version = 7;
+  static const version = 8;
 
   static Future<Database> open({DatabaseFactory? factory, String? path}) async {
     final f = factory ?? databaseFactory;
@@ -41,6 +44,9 @@ class AppDatabase {
     await UsersSchema.create(db);
     // Gestion 5 — Courses et Budget.
     await ShoppingSchema.create(db);
+    // Gestion 6 — Activité et Santé (après la Gestion 1 : ses tables
+    // renvoient vers household_members).
+    await ActivitySchema.create(db);
     // TODO(intégration) : ProductSchema.create(db), ...
   }
 
@@ -55,6 +61,13 @@ class AppDatabase {
       await RecipeSchema.create(db);
     }
 
+    // Gestion 6 : une base créée par l'ancienne branche Activité avait une
+    // table household_members temporaire (sans user_id) ; elle est retirée
+    // avant que la Gestion 1 crée la sienne.
+    if (await hasTable(db, 'household_members')) {
+      await ActivitySchema.dropTemporaryMembers(db);
+    }
+
     if (await hasTable(db, 'users')) {
       await UsersSchema.upgrade(db, from, to);
     } else {
@@ -66,6 +79,13 @@ class AppDatabase {
       await ShoppingSchema.upgrade(db, from, to);
     } else {
       await ShoppingSchema.create(db);
+    }
+
+    // Gestion 6 — Activité et Santé.
+    if (await hasTable(db, 'activities')) {
+      await ActivitySchema.upgrade(db, from, to);
+    } else {
+      await ActivitySchema.create(db);
     }
   }
 

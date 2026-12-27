@@ -42,8 +42,15 @@ class HouseholdService {
     List<String> allergies = const [],
     List<String> diets = const [],
     double calorieTarget = HouseholdMember.defaultCalorieTarget,
+    // Ajouté pour la Gestion 6 : profil santé facultatif.
+    DateTime? birthDate,
+    String? sex,
+    double? weightKg,
+    double? heightCm,
+    double? activityLevel,
   }) async {
     _validateMember(name: name, calorieTarget: calorieTarget);
+    _validateHealth(birthDate: birthDate, sex: sex, weightKg: weightKg, heightCm: heightCm);
     final member = HouseholdMember(
       userId: currentUserId,
       name: name.trim(),
@@ -51,6 +58,11 @@ class HouseholdService {
       diets: sanitizeDiets(diets),
       calorieTarget: calorieTarget,
       createdAt: _clock(),
+      birthDate: birthDate,
+      sex: sex,
+      weightKg: weightKg,
+      heightCm: heightCm,
+      activityLevel: activityLevel,
     );
     final id = await repository.insertMember(member);
     return member.copyWith(id: id);
@@ -61,6 +73,12 @@ class HouseholdService {
       throw const HouseholdException('Membre introuvable.');
     }
     _validateMember(name: member.name, calorieTarget: member.calorieTarget);
+    _validateHealth(
+      birthDate: member.birthDate,
+      sex: member.sex,
+      weightKg: member.weightKg,
+      heightCm: member.heightCm,
+    );
     final updated = member.copyWith(
       name: member.name.trim(),
       allergies: sanitizeAllergies(member.allergies),
@@ -71,6 +89,28 @@ class HouseholdService {
   }
 
   Future<void> deleteMember(int id) => repository.deleteMember(id);
+
+  /// Ajouté pour la Gestion 6 : contrôle du profil santé (chaque valeur est
+  /// facultative, mais si elle est donnée elle doit être plausible).
+  void _validateHealth({
+    DateTime? birthDate,
+    String? sex,
+    double? weightKg,
+    double? heightCm,
+  }) {
+    if (birthDate != null && birthDate.isAfter(_clock())) {
+      throw const HouseholdException('La date de naissance ne peut pas être dans le futur.');
+    }
+    if (sex != null && !HouseholdMember.sexes.containsKey(sex)) {
+      throw const HouseholdException('Sexe invalide.');
+    }
+    if (weightKg != null && (weightKg.isNaN || weightKg < 2 || weightKg > 400)) {
+      throw const HouseholdException('Poids invalide (2 à 400 kg).');
+    }
+    if (heightCm != null && (heightCm.isNaN || heightCm < 40 || heightCm > 250)) {
+      throw const HouseholdException('Taille invalide (40 à 250 cm).');
+    }
+  }
 
   void _validateMember({
     required String name,

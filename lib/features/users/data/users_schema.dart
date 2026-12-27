@@ -38,11 +38,19 @@ class UsersSchema {
         allergies TEXT NOT NULL DEFAULT '[]',
         diets TEXT NOT NULL DEFAULT '[]',
         calorie_target REAL NOT NULL DEFAULT 2000,
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+        birth_date TEXT,
+        sex TEXT,
+        weight_kg REAL,
+        height_cm REAL,
+        activity_level REAL
       )''');
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_household_members_user ON household_members(user_id)',
     );
+    // Ajouté pour la Gestion 6 : une table déjà créée par une ancienne
+    // version n'a pas encore les colonnes du profil santé.
+    await _addHealthColumns(db);
 
     await _createSocialLinks(db);
     await _createSecurityTables(db);
@@ -108,6 +116,32 @@ class UsersSchema {
     }
   }
 
+  /// Ajouté pour la Gestion 6 (Activité et Santé) : profil santé du membre,
+  /// utilisé pour le métabolisme de base (BMR) et le bilan énergétique.
+  /// Toutes les colonnes sont facultatives (NULL) : rien ne change pour les
+  /// membres existants. PRAGMA table_info évite de les ajouter deux fois.
+  static const healthColumns = {
+    'birth_date': 'TEXT', // date de naissance (AAAA-MM-JJ)
+    'sex': 'TEXT', // 'femme' ou 'homme'
+    'weight_kg': 'REAL', // poids en kg
+    'height_cm': 'REAL', // taille en cm
+    'activity_level': 'REAL', // coefficient d'activité (1.2 à 1.9)
+  };
+
+  static Future<void> _addHealthColumns(DatabaseExecutor db) async {
+    final cols = await db.rawQuery('PRAGMA table_info(household_members)');
+    // Table absente (base très ancienne) : create() la fera déjà complète.
+    if (cols.isEmpty) return;
+    final existing = {for (final c in cols) c['name'] as String};
+    for (final entry in healthColumns.entries) {
+      if (!existing.contains(entry.key)) {
+        await db.execute(
+          'ALTER TABLE household_members ADD COLUMN ${entry.key} ${entry.value}',
+        );
+      }
+    }
+  }
+
   static Future<void> upgrade(DatabaseExecutor db, int from, int to) async {
     if (from < 2) {
       await create(db);
@@ -132,6 +166,10 @@ class UsersSchema {
     }
     if (from < 6) {
       await _createUserSettings(db);
+    }
+    // Version 8 — ajouté pour la Gestion 6 : profil santé des membres.
+    if (from < 8) {
+      await _addHealthColumns(db);
     }
   }
 }

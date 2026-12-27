@@ -1,6 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/activite/viewmodels/activity_viewmodel.dart';
+import '../../features/activite/viewmodels/daily_report_viewmodel.dart';
+import '../../features/activite/viewmodels/goal_viewmodel.dart';
+import '../../features/activite/viewmodels/reglages_viewmodel.dart';
+import '../../features/activite/viewmodels/statistiques_viewmodel.dart';
+import '../../features/activite/viewmodels/tableau_de_bord_viewmodel.dart';
 import '../../features/recipes/data/demo_recipes.dart';
 import '../../features/recipes/services/recipe_service.dart';
 import '../../features/recipes/viewmodels/meal_plan_view_model.dart';
@@ -51,6 +57,14 @@ void reloadAllGestions(BuildContext context) {
   reload<ReceiptsViewModel>((vm) => vm.load());
   reload<BudgetViewModel>((vm) => vm.load());
   reload<PriceAlertsViewModel>((vm) => vm.load());
+  // Gestion 6 — Activité et Santé : membres (et donc activités, bilans,
+  // objectifs) du compte connecté.
+  reload<ActivityViewModel>((vm) => vm.charger());
+  reload<DailyReportViewModel>((vm) => vm.charger());
+  reload<GoalViewModel>((vm) => vm.charger());
+  reload<TableauDeBordViewModel>((vm) => vm.charger());
+  reload<StatistiquesViewModel>((vm) => vm.charger());
+  reload<ReglagesViewModel>((vm) => vm.charger());
 }
 
 /// L'utilisateur connecté a changé : données de démo du compte, puis rechargement.

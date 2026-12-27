@@ -58,6 +58,12 @@ class HouseholdViewModel extends ChangeNotifier {
     required List<String> diets,
     required double calorieTarget,
     DateTime? createdAt,
+    // Ajouté pour la Gestion 6 : profil santé facultatif.
+    DateTime? birthDate,
+    String? sex,
+    double? weightKg,
+    double? heightCm,
+    double? activityLevel,
   }) =>
       _runAction(() async {
         if (id == null) {
@@ -66,6 +72,11 @@ class HouseholdViewModel extends ChangeNotifier {
             allergies: allergies,
             diets: diets,
             calorieTarget: calorieTarget,
+            birthDate: birthDate,
+            sex: sex,
+            weightKg: weightKg,
+            heightCm: heightCm,
+            activityLevel: activityLevel,
           );
         } else {
           await service.updateMember(
@@ -77,6 +88,11 @@ class HouseholdViewModel extends ChangeNotifier {
               diets: diets,
               calorieTarget: calorieTarget,
               createdAt: createdAt,
+              birthDate: birthDate,
+              sex: sex,
+              weightKg: weightKg,
+              heightCm: heightCm,
+              activityLevel: activityLevel,
             ),
           );
         }

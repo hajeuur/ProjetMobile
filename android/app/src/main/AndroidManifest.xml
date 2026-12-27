@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Gestion 1 — Utilisateurs et Foyer -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <!-- Gestion 3 — Recettes -->
@@ -16,6 +17,22 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- Gestion 6 — Activité et Santé : podomètre (Android 10 et plus) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Gestion 6 : suivi des pas en arrière-plan (service de premier plan,
+         notification permanente « compte vos pas »). WAKE_LOCK et
+         RECEIVE_BOOT_COMPLETED sont déjà déclarés plus haut et partagés. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <!-- Gestion 6 : notifications (Android 13 : demandée à l'utilisateur) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Gestion 6 : demander à ne pas être arrêté par l'optimisation de batterie -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- Gestion 6 : capteurs utilisés s'ils existent, mais NON obligatoires
+         (le téléphone de test n'a pas de baromètre). -->
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.barometer" android:required="false"/>
     <!-- usesCleartextTraffic : le Chef IA (gestion 3) et le Conseiller Malin (gestion 5)
          joignent Ollama en http:// sur le réseau local (PC de la maison, pas d'HTTPS). -->
     <application
@@ -76,6 +93,13 @@
                 <data android:scheme="@string/fb_login_protocol_scheme" />
             </intent-filter>
         </activity>
+        <!-- Gestion 6 : service de suivi des pas (flutter_background_service), de
+             type « santé » comme l'exige Android 14 pour un podomètre. -->
+        <service
+            android:name="id.flutter.flutter_background_service.BackgroundService"
+            android:foregroundServiceType="health"
+            tools:replace="android:exported"
+            android:exported="false"/>
         <!-- flutter_local_notifications : affichage des notifications programmées -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">

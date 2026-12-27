@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/activite/viewmodels/tableau_de_bord_viewmodel.dart';
+import '../../features/activite/views/home_screen.dart' as activite;
 import '../../features/recipes/models/meal_plan.dart';
 import '../../features/recipes/services/recipe_service.dart';
 import '../../features/recipes/ui/chef_screen.dart';
@@ -91,6 +93,8 @@ class _DashboardView extends StatelessWidget {
     final theme = Theme.of(context);
     final hasShopping = vm.shopping != null;
     final hasUsers = _maybeRead<HouseholdViewModel>(context) != null;
+    // Gestion 6 présente (absente dans les tests des autres gestions).
+    final hasActivite = _maybeRead<TableauDeBordViewModel>(context) != null;
     final name = _maybeRead<AuthViewModel>(context)?.currentUser?.name.trim();
     final today = DateFormat('EEEE d MMMM', 'fr_FR').format(vm.now);
 
@@ -129,6 +133,8 @@ class _DashboardView extends StatelessWidget {
             ],
             _MealsCard(vm: vm, onTap: () => _open(context, const RecipesHomeScreen(initialTab: 1))),
             _ExpiringCard(vm: vm, onChef: () => _open(context, const ChefScreen())),
+            if (hasActivite)
+              _StepsCard(onTap: () => _open(context, const activite.HomeScreen())),
           ],
           const SectionTitle('Mes gestions'),
           if (hasShopping)
@@ -153,7 +159,15 @@ class _DashboardView extends StatelessWidget {
             ),
           const _GestionTile(icon: Icons.inventory_2_outlined, title: 'Produits et Stock', subtitle: 'Gestion 2 — bientôt'),
           const _GestionTile(icon: Icons.storefront_outlined, title: 'Magasins', subtitle: 'Gestion 4 — bientôt'),
-          const _GestionTile(icon: Icons.directions_walk, title: 'Activité et Santé', subtitle: 'Gestion 6 — bientôt'),
+          if (hasActivite)
+            _GestionTile(
+              icon: Icons.directions_walk,
+              title: 'Activité et Santé',
+              subtitle: 'Pas du jour, séances, bilans énergétiques, statistiques',
+              onTap: () => _open(context, const activite.HomeScreen()),
+            )
+          else
+            const _GestionTile(icon: Icons.directions_walk, title: 'Activité et Santé', subtitle: 'Gestion 6 — bientôt'),
         ]),
       ),
     );
@@ -303,6 +317,55 @@ class _ExpiringCard extends StatelessWidget {
                 label: const Text('Idée de recette avec le Chef IA'),
               ),
             ]),
+    );
+  }
+}
+
+/// Gestion 6 — Activité et Santé : pas du jour du membre qui porte le
+/// téléphone (ou du premier membre), avec la progression vers l'objectif.
+class _StepsCard extends StatelessWidget {
+  const _StepsCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<TableauDeBordViewModel>();
+    final membre = vm.membre;
+    final fmt = NumberFormat.decimalPattern('fr_FR');
+    if (membre == null) {
+      return _InfoCard(
+        icon: Icons.directions_walk,
+        title: 'Pas du jour',
+        value: vm.isLoading ? 'Chargement…' : 'Aucun membre dans le foyer',
+        onTap: onTap,
+        child: vm.isLoading ? null : const Text('Ajoutez un membre dans « Mon foyer » pour suivre ses pas.'),
+      );
+    }
+    final ratio = vm.objectifPas <= 0 ? 0.0 : vm.pas / vm.objectifPas;
+    final atteint = ratio >= 1;
+    return _InfoCard(
+      icon: Icons.directions_walk,
+      title: 'Pas du jour · ${membre.prenom}',
+      value: '${fmt.format(vm.pas)} pas sur ${fmt.format(vm.objectifPas)}',
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(value: ratio.clamp(0, 1).toDouble(), minHeight: 8),
+        ),
+        const SizedBox(height: 6),
+        // Texte et icône en plus de la barre : l'information ne repose pas
+        // seulement sur la couleur.
+        Row(children: [
+          Icon(atteint ? Icons.emoji_events : Icons.flag_outlined, size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(atteint
+                ? 'Objectif atteint 🎉'
+                : '${(ratio * 100).round()} % de l\'objectif · encore ${fmt.format(vm.objectifPas - vm.pas)} pas'),
+          ),
+        ]),
+      ]),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -7,6 +9,8 @@ import 'core/database/app_database.dart';
 import 'core/integration/user_data.dart';
 import 'core/ui/app_home_screen.dart';
 import 'core/ui/app_theme.dart';
+import 'features/activite/activite_module.dart';
+import 'features/activite/services/suivi_arriere_plan.dart';
 import 'features/recipes/integration/demo_gateways.dart';
 import 'features/recipes/recipes_module.dart';
 import 'features/recipes/services/chef_ai.dart';
@@ -74,12 +78,21 @@ Future<void> main() async {
   // compte qui se connecte plus tard reçoit les siennes (HomeShell).
   await seedDemoDataFor(recipes: service, shopping: shopping, userId: userSession.currentUserId, now: DateTime.now());
 
+  // Gestion 6 — Activité et Santé : même base que les autres gestions ;
+  // membres de l'utilisateur connecté (gestion 1), repas cuisinés (gestion 3).
+  ActiviteModule.utiliserBase(db);
+  // Service de suivi des pas en arrière-plan (Android) : configuré ici,
+  // démarré seulement s'il est activé dans les Réglages de la gestion 6.
+  unawaited(SuiviArrierePlan.configurer());
+
   runApp(
     PanierMalinApp(
       service: service,
       shopping: shopping,
       authService: authService,
       householdService: householdService,
+      userSession: userSession,
+      activite: true,
     ),
   );
 }
@@ -99,6 +112,8 @@ class PanierMalinApp extends StatelessWidget {
     this.notifier,
     this.productScan,
     this.home,
+    this.userSession,
+    this.activite = false,
   });
 
   /// Gestion 3 — Recettes.
@@ -134,6 +149,13 @@ class PanierMalinApp extends StatelessWidget {
   /// sinon l'accueil).
   final Widget? home;
 
+  /// Utilisateur connecté (gestion 1), lu par la gestion 6.
+  final UserSession? userSession;
+
+  /// Gestion 6 — Activité et Santé (absente dans les tests des autres
+  /// gestions : ses capteurs et son service ne tournent pas sur ordinateur).
+  final bool activite;
+
   @override
   Widget build(BuildContext context) {
     final shop = shopping;
@@ -157,6 +179,7 @@ class PanierMalinApp extends StatelessWidget {
             notifier: notifier,
             productScan: productScan,
           ),
+        if (activite) ...ActiviteModule.providers(session: userSession),
         if (authService != null)
           ...UsersModule.providers(
             authService!,
